@@ -1,0 +1,1855 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AfetAğı Lab — Ağ Simülasyonu ve Haberleşme Performans Analizi</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23123a5f'/%3E%3Cpath d='M8 22L16 10L24 22' stroke='%2300d1a5' stroke-width='2.5' fill='none'/%3E%3Ccircle cx='8' cy='22' r='3' fill='%23fff'/%3E%3Ccircle cx='16' cy='10' r='3' fill='%2300d1a5'/%3E%3Ccircle cx='24' cy='22' r='3' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+/* AfetAğı Lab — arayüz stilleri */
+:root {
+  --bg: #f3f6f9; --card: #ffffff; --ink: #14202e; --ink2: #5b6876; --line: #e3e8ee;
+  --navy: #0f2a44; --navy2: #163a5c; --accent: #00a383; --accent2: #257de0;
+  --ok: #1a9b4b; --bad: #d93b3b; --warn: #e0a100;
+  --r: 12px; --sh: 0 1px 2px rgba(16, 32, 48, .06), 0 4px 16px rgba(16, 32, 48, .05);
+  font-family: "Segoe UI", "Inter", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-size: 14px; }
+button, input, select { font: inherit; color: inherit; }
+.app { display: flex; min-height: 100vh; }
+
+/* Kenar çubuğu */
+.side { width: 240px; flex: none; background: linear-gradient(180deg, var(--navy), #0b2035 600px); color: #cfe0ef; }
+.side-in { display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
+.brand { display: flex; gap: 10px; align-items: center; padding: 20px 18px 16px; }
+.brand .logo { width: 38px; height: 38px; }
+.brand b { display: block; color: #fff; font-size: 17px; letter-spacing: .2px; }
+.brand small { color: #8fb0cc; font-size: 11.5px; }
+nav { padding: 8px 10px; flex: 1; overflow: auto; }
+nav a { display: flex; gap: 11px; align-items: center; padding: 9px 12px; border-radius: 9px; cursor: pointer; color: #c3d6e8; margin-bottom: 2px; user-select: none; }
+nav a svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+nav a:hover { background: rgba(255, 255, 255, .06); color: #fff; }
+nav a.active { background: rgba(0, 209, 165, .14); color: #fff; box-shadow: inset 3px 0 0 #00d1a5; }
+.navsep { font-size: 10.5px; text-transform: uppercase; letter-spacing: 1px; color: #6f90ad; padding: 14px 12px 6px; }
+.side-foot { font-size: 11px; color: #7f9bb5; padding: 14px 18px; border-top: 1px solid rgba(255, 255, 255, .06); display: flex; gap: 8px; align-items: center; }
+.side-foot .dot { width: 8px; height: 8px; border-radius: 50%; background: #00d1a5; box-shadow: 0 0 0 3px rgba(0, 209, 165, .2); flex: none; }
+
+main { flex: 1; min-width: 0; padding: 0 28px 40px; }
+.top { display: flex; align-items: center; gap: 16px; padding: 22px 0 18px; position: sticky; top: 0; background: var(--bg); z-index: 5; }
+.top h1 { margin: 0; font-size: 22px; letter-spacing: -.2px; }
+.top p { margin: 3px 0 0; color: var(--ink2); }
+.top-act { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+.hamb { display: none; border: 0; background: none; font-size: 22px; cursor: pointer; }
+.chip { background: #e6f3ef; color: #0b6b56; border-radius: 999px; padding: 5px 12px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+
+.view { display: none; animation: fade .2s ease; }
+.view.active { display: block; }
+@keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; box-shadow: var(--sh); margin-bottom: 18px; }
+.card-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+.card-h h3 { margin: 0; font-size: 15px; }
+.muted { color: var(--ink2); font-size: 12.5px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.grid2 > .card { margin-bottom: 0; }
+.grid2 + .card, .grid2 + .grid2 { margin-top: 18px; }
+.grid2.top-align { align-items: start; margin-bottom: 18px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+
+.btn { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line); background: #fff; padding: 8px 14px; border-radius: 9px; cursor: pointer; font-weight: 600; font-size: 13px; transition: .15s; }
+.btn svg { width: 14px; height: 14px; fill: currentColor; }
+.btn:hover { border-color: #c5d0db; background: #f8fafc; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover { background: #008f73; }
+.btn.danger { color: var(--bad); }
+.btn.ghost { border-color: transparent; background: none; color: var(--accent2); }
+.btn.sm { padding: 5px 10px; font-size: 12px; }
+.btn:disabled { opacity: .45; cursor: default; }
+
+/* Hero */
+.hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 24px; align-items: center; background: linear-gradient(120deg, #ffffff 40%, #eef8f5); }
+.hero h2 { margin: 0 0 8px; font-size: 21px; }
+.hero p { color: var(--ink2); line-height: 1.6; margin: 0 0 16px; }
+.hero-act { display: flex; gap: 10px; flex-wrap: wrap; }
+.hero-map { border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+
+/* KPI */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin-bottom: 18px; }
+.kpi { background: #fff; border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; box-shadow: var(--sh); }
+.kpi span { color: var(--ink2); font-size: 12px; display: block; }
+.kpi b { font-size: 24px; display: block; margin-top: 4px; letter-spacing: -.3px; }
+.kpi small { color: var(--ink2); font-size: 11.5px; }
+.kpi.ok b { color: var(--ok); } .kpi.bad b { color: var(--bad); }
+.tag { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 5px; vertical-align: middle; margin-left: 4px; }
+.tag.est { background: #eaf2fd; color: #1d63b3; } .tag.meas { background: #fff1e6; color: #b2541a; }
+
+/* Harita */
+.map-layout { display: grid; grid-template-columns: 1fr 380px; gap: 18px; align-items: start; }
+.side-panel .card { margin-bottom: 18px; }
+.toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.grow { flex: 1; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+.seg button { border: 0; background: #fff; padding: 7px 12px; cursor: pointer; font-weight: 600; font-size: 12.5px; border-right: 1px solid var(--line); }
+.seg button:last-child { border-right: 0; }
+.seg button.on { background: var(--navy2); color: #fff; }
+.wallopts { display: none; gap: 6px; } .wallopts.show { display: inline-flex; }
+select, input[type=number], input:not([type]), input[type=text] { border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; background: #fff; min-width: 0; }
+.tog { display: inline-flex; gap: 6px; align-items: center; font-size: 12.5px; color: var(--ink2); cursor: pointer; }
+.map-host { width: 100%; border-radius: 10px; overflow: hidden; background: #f9fbfc; border: 1px solid var(--line); }
+.netmap { display: block; width: 100%; height: auto; touch-action: none; user-select: none; }
+.netmap .floor { fill: #fbfcfd; }
+.netmap .g2 { stroke: #eef2f5; stroke-width: .05; } .netmap .g10 { stroke: #dfe6ec; stroke-width: .08; }
+.netmap .scale line { stroke: #8795a3; stroke-width: .12; } .netmap .scale text { font-size: .9px; fill: #8795a3; }
+.netmap .wall { opacity: .92; } .netmap .wall.sel { filter: drop-shadow(0 0 .4px #257de0); stroke-dasharray: .9 .3; }
+.netmap .link { stroke-width: .18; stroke-dasharray: .5 .35; opacity: .75; }
+.netmap .route { stroke: #0f2a44; stroke-width: .38; opacity: .55; stroke-linecap: round; }
+.netmap .node { cursor: default; }
+.editable.tool-sec .node, .editable.tool-sec .wallhit { cursor: grab; }
+.editable.tool-sil .node, .editable.tool-sil .wallhit { cursor: not-allowed; }
+.editable.tool-dugum, .editable.tool-duvar { cursor: crosshair; }
+.netmap .halo { opacity: .14; } .netmap .node.sel .halo { opacity: .35; }
+.netmap .nk { font-size: 1.15px; font-weight: 700; fill: #fff; pointer-events: none; }
+.netmap .nl { font-size: 1.05px; font-weight: 600; fill: #2a3846; paint-order: stroke; stroke: #fff; stroke-width: .35px; pointer-events: none; }
+.netmap .off .nl { fill: #9aa3ae; }
+.netmap .xmark { stroke: #d93b3b; stroke-width: .35; stroke-linecap: round; }
+.netmap .wallprev { stroke-width: .5; stroke-dasharray: .6 .3; }
+.netmap .pkt { fill: #f2a600; stroke: #fff; stroke-width: .2; }
+.netmap .pkt.ok { fill: var(--ok); } .netmap .pkt.bad { fill: var(--bad); r: 1.1; }
+.maplegend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 10px; font-size: 12px; color: var(--ink2); align-items: center; }
+.lg-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+.lg-line { display: inline-block; width: 16px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: 3px; }
+.prop label, .settings label, .form-grid label, .form-row label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--ink2); font-weight: 600; margin-bottom: 10px; }
+.prop .rowc { display: flex; gap: 18px; align-items: center; margin-bottom: 12px; font-size: 13px; }
+.prop .rowc label { flex-direction: row; margin: 0; align-items: center; color: var(--ink); }
+.prop .meta { background: #f5f8fa; border-radius: 8px; padding: 10px; font-size: 12.5px; color: var(--ink2); line-height: 1.6; }
+
+/* Simülasyon */
+.sim-layout { display: grid; grid-template-columns: 330px 1fr; gap: 18px; align-items: start; }
+.settings .fgroup { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 4px; }
+.settings h4 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .8px; color: var(--accent2); }
+.settings output { float: right; color: var(--ink); font-weight: 700; }
+.settings label { display: block; }
+.settings label > select, .settings label > input { width: 100%; margin-top: 5px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+.duty { font-size: 12px; border-radius: 8px; padding: 8px 10px; background: #eef8f4; color: #0b6b56; }
+.duty.warn { background: #fff6e0; color: #8a5d00; }
+.failrow { display: grid; grid-template-columns: 1.3fr 1fr 1fr auto; gap: 6px; align-items: end; margin-bottom: 8px; }
+.failrow label { margin: 0 !important; font-size: 11px !important; }
+.failrow button { border: 0; background: #fdecec; color: var(--bad); border-radius: 7px; height: 34px; width: 30px; cursor: pointer; }
+.progress { height: 5px; background: #edf1f4; border-radius: 3px; overflow: hidden; margin-bottom: 12px; }
+.progress i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .15s; }
+.mini { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+.mini span { font-size: 11.5px; color: var(--ink2); display: block; }
+.mini b { font-size: 20px; } .mini b.sm { font-size: 12.5px; font-weight: 600; line-height: 1.4; display: block; margin-top: 3px; }
+.mini.ok b { color: var(--ok); } .mini.bad b { color: var(--bad); }
+.log { height: 190px; overflow: auto; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12px; background: #0f1c2a; color: #cfe0ef; border-radius: 9px; padding: 10px 12px; line-height: 1.65; }
+.log .ok { color: #5fd39a; } .log .bad { color: #ff8a8a; } .log .ev { color: #ffd166; } .log .info { color: #8fc7ff; }
+
+/* Grafikler */
+.viz { width: 100%; height: auto; display: block; overflow: visible; }
+.viz .ax { font-size: 11px; fill: #6b7785; } .viz .axl { font-size: 11px; fill: #6b7785; font-weight: 600; }
+.viz .val { font-size: 10.5px; fill: #2a3846; font-weight: 600; }
+.viz .grid { stroke: #edf1f4; stroke-width: 1; } .viz .base { stroke: #b9c3cd; stroke-width: 1; }
+.viz .cross { stroke: #8795a3; stroke-width: 1; stroke-dasharray: 3 3; }
+.viz .ref { stroke: #9aa5b1; stroke-width: 1.5; stroke-dasharray: 5 4; }
+.viz .mark { transition: opacity .15s; } .viz .cell:hover { opacity: .75; }
+.viz-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--ink2); margin-bottom: 6px; }
+.viz-legend i, .strip-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.strip-leg { display: flex; gap: 14px; font-size: 12px; color: var(--ink2); margin-bottom: 8px; }
+.viz-tip { position: fixed; z-index: 99; display: none; pointer-events: none; background: #0f1c2a; color: #e8f0f7; padding: 8px 11px; border-radius: 8px; font-size: 12px; line-height: 1.55; box-shadow: 0 6px 20px rgba(0, 0, 0, .2); max-width: 280px; }
+.viz-tip .sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; }
+h4.ch { margin: 4px 0 8px; font-size: 13px; color: var(--ink2); }
+
+/* Tablolar */
+.tbl-wrap { overflow: auto; } .tbl-wrap.tall { max-height: 380px; }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th { text-align: left; font-weight: 700; color: var(--ink2); font-size: 11.5px; text-transform: uppercase; letter-spacing: .4px; padding: 8px 10px; border-bottom: 1px solid var(--line); background: #f8fafc; position: sticky; top: 0; white-space: nowrap; }
+td { padding: 7px 10px; border-bottom: 1px solid #f0f3f6; white-space: nowrap; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+tr:hover td { background: #fafcfd; }
+.small table { font-size: 12px; } .small td, .small th { padding: 6px 7px; }
+.pill { display: inline-block; border-radius: 999px; padding: 2px 9px; font-size: 11.5px; font-weight: 700; }
+.pill.ok { background: #e5f6ec; color: var(--ok); } .pill.bad { background: #fdecec; color: var(--bad); } .pill.warn { background: #fff4d6; color: #8a5d00; }
+.icon-btn { border: 0; background: none; cursor: pointer; color: var(--ink2); padding: 2px 6px; border-radius: 6px; }
+.icon-btn:hover { background: #f0f3f6; color: var(--bad); }
+
+/* Formlar */
+.form-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; margin-bottom: 8px; }
+.form-row label { margin: 0; } .form-row input { width: 130px; }
+.form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 12px; }
+.checks { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; font-size: 12.5px; cursor: pointer; background: #fff; }
+.checks label:has(input:checked) { border-color: var(--accent); background: #e9f7f3; }
+.checks .ttl { font-size: 12px; font-weight: 700; color: var(--ink2); align-self: center; margin-right: 4px; }
+.drop { border: 2px dashed #c9d4de; border-radius: 12px; padding: 26px; text-align: center; color: var(--ink2); transition: .15s; }
+.drop.over { border-color: var(--accent); background: #effaf6; }
+.drop svg { width: 34px; height: 34px; fill: none; stroke: var(--accent); stroke-width: 1.8; }
+.link { color: var(--accent2); cursor: pointer; text-decoration: underline; }
+.row-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
+.note { background: #eef5fd; border: 1px solid #d6e6fa; color: #1d4f86; border-radius: 10px; padding: 12px 14px; margin-bottom: 18px; font-size: 13px; line-height: 1.55; }
+.empty { text-align: center; color: var(--ink2); padding: 40px; }
+.empty .btn { margin-left: 8px; }
+.exp-list { display: grid; gap: 8px; }
+.exp { text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 10px 14px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.exp:hover { border-color: var(--accent); background: #f4fbf9; }
+.exp span { font-size: 12px; color: var(--ink2); }
+hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
+.runitem { display: flex; gap: 12px; align-items: center; padding: 10px 4px; border-bottom: 1px solid #f0f3f6; }
+.runitem .t { flex: 1; min-width: 0; } .runitem .t b { display: block; font-size: 13px; } .runitem .t span { font-size: 12px; color: var(--ink2); }
+.prose { line-height: 1.65; max-width: 900px; } .prose h3 { margin: 18px 0 6px; } .prose h3:first-child { margin-top: 0; }
+pre { background: #f3f6f9; padding: 10px 12px; border-radius: 8px; overflow: auto; font-size: 12px; }
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px); background: #0f1c2a; color: #fff; padding: 10px 18px; border-radius: 10px; font-size: 13px; opacity: 0; pointer-events: none; transition: .25s; z-index: 100; }
+.toast.show { opacity: 1; transform: translateX(-50%); }
+
+@media (max-width: 1100px) {
+  .map-layout, .sim-layout { grid-template-columns: 1fr; }
+  .hero { grid-template-columns: 1fr; }
+}
+@media (max-width: 860px) {
+  .side { position: fixed; left: -260px; z-index: 50; transition: .25s; height: 100vh; }
+  .side.open { left: 0; }
+  .hamb { display: block; }
+  main { padding: 0 14px 30px; }
+  .grid2, .grid3 { grid-template-columns: 1fr; }
+  .top-act .chip { display: none; }
+}
+@media print { .side, .top-act { display: none; } }
+
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side"><div class="side-in">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" class="logo"><rect width="32" height="32" rx="8" fill="#0f3354"/><path d="M8 22L16 10L24 22" stroke="#00d1a5" stroke-width="2.5" fill="none"/><circle cx="8" cy="22" r="3" fill="#fff"/><circle cx="16" cy="10" r="3" fill="#00d1a5"/><circle cx="24" cy="22" r="3" fill="#fff"/></svg>
+      <div><b>AfetAğı Lab</b><small>Ağ Simülasyonu &amp; Analiz</small></div>
+    </div>
+    <nav id="nav">
+      <a data-view="panel" class="active"><svg viewBox="0 0 24 24"><path d="M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"/></svg>Genel Bakış</a>
+      <a data-view="harita"><svg viewBox="0 0 24 24"><circle cx="5" cy="18" r="2.5"/><circle cx="12" cy="6" r="2.5"/><circle cx="19" cy="16" r="2.5"/><path d="M6.5 16L10.6 8.2M13.6 7.7L17.6 14"/></svg>Ağ Tasarımı</a>
+      <a data-view="simulasyon"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg>Simülasyon</a>
+      <a data-view="analiz"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Paket Analizi</a>
+      <a data-view="karsilastirma"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 4 8-10"/><path d="M3 21h18"/></svg>Senaryo Karşılaştırma</a>
+      <div class="navsep">Ölçüm verileri</div>
+      <a data-view="olcum"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 10h16M10 4v16"/></svg>Ölçüm Kayıtları</a>
+      <a data-view="dogrulama"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>Ölçüm ↔ Simülasyon</a>
+      <div class="navsep">Veri</div>
+      <a data-view="kayitlar"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>Kayıtlar &amp; Dışa Aktarım</a>
+      <a data-view="yardim"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg>Kullanım Kılavuzu</a>
+    </nav>
+    <div class="side-foot"><span class="dot"></span>Çevrimdışı çalışır · veriler bu cihazda saklanır</div>
+  </div></aside>
+
+  <main>
+    <header class="top">
+      <button class="hamb" id="hamb" aria-label="Menü">☰</button>
+      <div>
+        <h1 id="vtitle">Genel Bakış</h1>
+        <p id="vsub">Düşük güçlü haberleşme ağlarını tasarlayın, simüle edin ve ölçümlerle karşılaştırın.</p>
+      </div>
+      <div class="top-act">
+        <span class="chip" id="scnChip" title="Etkin senaryo"></span>
+        <button class="btn primary" id="quickRun"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg>Hızlı Simülasyon</button>
+      </div>
+    </header>
+
+    <!-- GENEL BAKIŞ -->
+    <section class="view active" id="v-panel">
+      <div class="hero card">
+        <div>
+          <h2>Bina içi düşük güçlü haberleşme laboratuvarı</h2>
+          <p>Kat planı üzerinde düğümleri yerleştirin, duvar malzemelerini tanımlayın ve test paketlerinin doğrudan bağlantı ile aktarım düğümleri üzerinden nasıl iletildiğini izleyin. Düğüm arızalarını canlandırın, sahada ölçtüğünüz verileri içe aktararak teorik tahminlerle karşılaştırın.</p>
+          <div class="hero-act">
+            <button class="btn primary" data-go="harita">Ağ tasarla</button>
+            <button class="btn" data-go="simulasyon">Simülasyonu başlat</button>
+            <button class="btn" data-go="olcum">Ölçüm verisi ekle</button>
+          </div>
+        </div>
+        <div class="hero-map" id="heroMap"></div>
+      </div>
+      <div class="kpis" id="panelKpis"></div>
+      <div class="grid2">
+        <div class="card"><div class="card-h"><h3>Son simülasyon · paket teslim durumu</h3><span class="muted" id="panelRunName"></span></div><div id="panelStrip" class="empty-ok"></div></div>
+        <div class="card"><div class="card-h"><h3>Son çalıştırmalar</h3><button class="btn sm ghost" data-go="kayitlar">Tümü</button></div><div id="panelRuns"></div></div>
+      </div>
+    </section>
+
+    <!-- AĞ TASARIMI -->
+    <section class="view" id="v-harita">
+      <div class="map-layout">
+        <div class="card map-card">
+          <div class="toolbar">
+            <div class="seg" id="toolSeg">
+              <button data-tool="sec" class="on" title="Seç / Taşı">✥ Seç</button>
+              <button data-tool="dugum" title="Aktarım düğümü ekle">＋ Düğüm</button>
+              <button data-tool="duvar" title="Duvar çiz">▭ Duvar</button>
+              <button data-tool="sil" title="Sil">✕ Sil</button>
+            </div>
+            <div class="wallopts" id="wallOpts">
+              <select id="wallMat"></select>
+              <select id="wallKal"></select>
+            </div>
+            <label class="tog"><input type="checkbox" id="showLinks" checked> Bağlantı kalitesi</label>
+            <label class="tog"><input type="checkbox" id="showRoute" checked> Planlanan yol</label>
+            <span class="grow"></span>
+            <select id="presetSel" title="Hazır senaryo"></select>
+          </div>
+          <div id="editMap" class="map-host"></div>
+          <div class="maplegend">
+            <span><i class="lg-dot" style="background:#257de0"></i>Kaynak</span>
+            <span><i class="lg-dot" style="background:#00a383"></i>Aktarım (röle)</span>
+            <span><i class="lg-dot" style="background:#6a4ce2"></i>Merkez</span>
+            <span><i class="lg-line" style="background:#1a9b4b"></i>Güçlü bağlantı (&gt;%90)</span>
+            <span><i class="lg-line" style="background:#e0a100"></i>Orta (%60–90)</span>
+            <span><i class="lg-line" style="background:#d93b3b"></i>Zayıf (&lt;%60)</span>
+            <span class="muted" id="toolHint">Düğümleri sürükleyerek taşıyın. Shift ile eğik duvar çizebilirsiniz.</span>
+          </div>
+        </div>
+        <div class="side-panel">
+          <div class="card" id="propCard"></div>
+          <div class="card">
+            <div class="card-h"><h3>Bağlantı bütçesi</h3></div>
+            <div id="linkTable" class="tbl-wrap small"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SİMÜLASYON -->
+    <section class="view" id="v-simulasyon">
+      <div class="sim-layout">
+        <div class="card settings">
+          <div class="card-h"><h3>Test ayarları</h3></div>
+          <div class="fgroup"><h4>Radyo</h4>
+            <label>Verici gücü <output id="o-txDbm"></output><input type="range" id="c-txDbm" min="-4" max="14" step="1"></label>
+            <div class="row2">
+              <label>Yayılma faktörü (SF)<select id="c-sf"><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label>
+              <label>Bant genişliği<select id="c-bw"><option value="125">125 kHz</option><option value="250">250 kHz</option><option value="500">500 kHz</option></select></label>
+            </div>
+            <div class="row2">
+              <label>Paket boyutu (bayt)<input type="number" id="c-payload" min="4" max="200"></label>
+              <label>Tekrar deneme<select id="c-retries"><option value="0">Yok</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+            </div>
+          </div>
+          <div class="fgroup"><h4>Ortam</h4>
+            <label>Yol kaybı üssü (n) <output id="o-n"></output><input type="range" id="c-n" min="2" max="4.5" step="0.1"></label>
+            <label>Sinyal dalgalanması σ <output id="o-sigma"></output><input type="range" id="c-sigma" min="0" max="10" step="0.5"></label>
+            <label>Girişim / çakışma olasılığı <output id="o-girisim"></output><input type="range" id="c-girisim" min="0" max="20" step="0.5"></label>
+          </div>
+          <div class="fgroup"><h4>Test protokolü</h4>
+            <div class="row2">
+              <label>Paket sayısı<input type="number" id="c-paket" min="10" max="2000"></label>
+              <label>Gönderim aralığı (ms)<input type="number" id="c-aralik" min="100" step="100"></label>
+            </div>
+            <div class="row2">
+              <label>Yönlendirme<select id="c-yonlendirme"><option value="otomatik">Otomatik (en iyi yol)</option><option value="sabit">Önceden belirlenmiş yol</option><option value="dogrudan">Yalnız doğrudan bağlantı</option></select></label>
+              <label>Tekrar tohumu<input type="number" id="c-tohum" min="1"></label>
+            </div>
+            <div class="duty" id="dutyBox"></div>
+          </div>
+          <div class="fgroup"><h4>Düğüm devre dışı kalma</h4>
+            <div id="failList"></div>
+            <button class="btn sm" id="addFail">＋ Kesinti senaryosu ekle</button>
+          </div>
+        </div>
+        <div class="sim-main">
+          <div class="card">
+            <div class="toolbar">
+              <button class="btn primary" id="simStart"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg>Başlat</button>
+              <button class="btn" id="simPause" disabled>Duraklat</button>
+              <button class="btn" id="simInstant">Anında hesapla</button>
+              <label class="tog">Hız <input type="range" id="simSpeed" min="1" max="10" value="5"></label>
+              <span class="grow"></span>
+              <span class="muted" id="simStatus">Hazır</span>
+            </div>
+            <div class="progress"><i id="simBar"></i></div>
+            <div id="simMap" class="map-host"></div>
+          </div>
+          <div class="grid3">
+            <div class="mini"><span>Gönderilen</span><b id="lv-sent">0</b></div>
+            <div class="mini ok"><span>Teslim edilen</span><b id="lv-ok">0</b></div>
+            <div class="mini bad"><span>Kayıp</span><b id="lv-bad">0</b></div>
+            <div class="mini"><span>Anlık teslim oranı</span><b id="lv-pdr">—</b></div>
+            <div class="mini"><span>Son gecikme</span><b id="lv-lat">—</b></div>
+            <div class="mini"><span>Etkin yol</span><b id="lv-path" class="sm">—</b></div>
+          </div>
+          <div class="card"><div class="card-h"><h3>Olay günlüğü</h3><button class="btn sm ghost" id="goAnaliz">Detaylı analiz →</button></div><div id="simLog" class="log"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ANALİZ -->
+    <section class="view" id="v-analiz">
+      <div id="analizEmpty" class="empty card">Henüz bir simülasyon çalıştırılmadı. <button class="btn primary sm" data-go="simulasyon">Simülasyona git</button></div>
+      <div id="analizBody">
+        <div class="kpis" id="anKpis"></div>
+        <div class="card"><div class="card-h"><h3>Paket teslim şeridi</h3><span class="muted">Her kare bir test paketidir · üzerine gelerek ayrıntıları görün</span></div>
+          <div class="strip-leg"><span><i style="background:#1a9b4b"></i>Teslim edildi</span><span><i style="background:#d93b3b"></i>Kayıp</span></div>
+          <div id="anStrip"></div></div>
+        <div class="grid2">
+          <div class="card"><div class="card-h"><h3>Paket başına iletim gecikmesi</h3></div><div id="anLat"></div></div>
+          <div class="card"><div class="card-h"><h3>Kayan pencere teslim oranı (10 paket)</h3></div><div id="anRoll"></div></div>
+        </div>
+        <div class="grid2">
+          <div class="card"><div class="card-h"><h3>Aktarım düğümü yükü</h3><span class="muted">Düğümlerin ilettiği paket sayısı</span></div><div id="anFwd"></div></div>
+          <div class="card"><div class="card-h"><h3>Bağlantı sürekliliği ve kesintiler</h3></div><div id="anRec"></div></div>
+        </div>
+        <div class="card"><div class="card-h"><h3>Paket kayıtları</h3><div><button class="btn sm" id="anCsv">CSV indir</button> <button class="btn sm" id="anXls">Excel indir</button></div></div><div id="anTable" class="tbl-wrap tall"></div></div>
+      </div>
+    </section>
+
+    <!-- KARŞILAŞTIRMA -->
+    <section class="view" id="v-karsilastirma">
+      <div class="card">
+        <div class="card-h"><h3>Senaryo matrisi</h3><span class="muted">Aynı koşullarda farklı ağ yapıları ve engel türleri</span></div>
+        <div class="form-row">
+          <label>Kaynak–merkez mesafesi (m)<input type="number" id="m-mesafe" value="40" min="2" max="200"></label>
+          <label>Engel sayısı<input type="number" id="m-duvar" value="3" min="0" max="8"></label>
+          <label>Engel kalınlığı<select id="m-kal"></select></label>
+          <label>Paket / koşul<input type="number" id="m-paket" value="100" min="10" max="1000"></label>
+          <label>Yönlendirme<select id="m-yon"><option value="sabit">Topolojiye göre sabit yol</option><option value="otomatik">Otomatik (en iyi yol)</option></select></label>
+          <button class="btn primary" id="m-run">Matrisi hesapla</button>
+        </div>
+        <div class="checks" id="m-mats"></div>
+        <div class="checks" id="m-topos"></div>
+      </div>
+      <div class="grid2" id="matrixOut">
+        <div class="card"><div class="card-h"><h3>Paket teslim oranı</h3></div><div id="mPdr"></div></div>
+        <div class="card"><div class="card-h"><h3>Ortalama iletim gecikmesi</h3></div><div id="mLat"></div></div>
+      </div>
+      <div class="card"><div class="card-h"><h3>Matris sonuç tablosu</h3><button class="btn sm" id="mCsv">CSV indir</button></div><div id="mTable" class="tbl-wrap"></div></div>
+      <div class="card">
+        <div class="card-h"><h3>Mesafe taraması</h3><span class="muted">Mesafe arttıkça teslim oranı nasıl değişiyor?</span></div>
+        <div class="form-row">
+          <label>Engel malzemesi<select id="s-mat"></select></label>
+          <label>Engel sayısı<input type="number" id="s-duvar" value="3" min="0" max="8"></label>
+          <label>En fazla mesafe (m)<input type="number" id="s-max" value="120" min="10" max="300"></label>
+          <label>Adım (m)<input type="number" id="s-step" value="5" min="1" max="50"></label>
+          <button class="btn primary" id="s-run">Taramayı çalıştır</button>
+        </div>
+        <div class="grid2">
+          <div><h4 class="ch">Teslim oranı – mesafe</h4><div id="sPdr"></div></div>
+          <div><h4 class="ch">Ortalama RSSI – mesafe</h4><div id="sRssi"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ÖLÇÜM -->
+    <section class="view" id="v-olcum">
+      <div class="grid2 top-align">
+        <div class="card">
+          <div class="card-h"><h3>Ölçüm dosyası içe aktar</h3></div>
+          <div class="drop" id="drop">
+            <svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>
+            <p><b>CSV dosyasını buraya sürükleyin</b><br>veya <label class="link">dosya seçin<input type="file" id="csvFile" accept=".csv,.txt" hidden></label></p>
+            <small>Virgül veya noktalı virgül ayraçlı · UTF-8</small>
+          </div>
+          <div class="row-btns"><button class="btn sm" id="tplCsv">Örnek şablonu indir</button><button class="btn sm" id="loadSample">Örnek veriyi yükle</button><button class="btn sm danger" id="clearMeas">Tümünü temizle</button></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h3>Elle ölçüm ekle</h3></div>
+          <div class="form-grid" id="measForm">
+            <label>Deney adı<input id="f-ad" placeholder="ör. T1 – tuğla 20 m"></label>
+            <label>Topoloji<select id="f-topo"></select></label>
+            <label>Engel malzemesi<select id="f-mat"></select></label>
+            <label>Engel sayısı<input type="number" id="f-duvar" value="1" min="0"></label>
+            <label>Mesafe (m)<input type="number" id="f-mesafe" value="20" min="0" step="0.1"></label>
+            <label>Gönderilen paket<input type="number" id="f-gon" value="100" min="1"></label>
+            <label>Alınan paket<input type="number" id="f-al" value="95" min="0"></label>
+            <label>Ort. gecikme (ms)<input type="number" id="f-gec" value="" step="0.1"></label>
+            <label>Ort. RSSI (dBm)<input type="number" id="f-rssi" value="" step="0.1"></label>
+            <label>Ort. SNR (dB)<input type="number" id="f-snr" value="" step="0.1"></label>
+          </div>
+          <button class="btn primary" id="addMeas">Kaydı ekle</button>
+        </div>
+      </div>
+      <div class="card"><div class="card-h"><h3>Ölçüm kayıtları</h3><span class="muted" id="measCount"></span></div><div id="measTable" class="tbl-wrap"></div></div>
+    </section>
+
+    <!-- DOĞRULAMA -->
+    <section class="view" id="v-dogrulama">
+      <div id="dogEmpty" class="empty card">Karşılaştırma için önce ölçüm kaydı ekleyin. <button class="btn primary sm" data-go="olcum">Ölçüm kayıtlarına git</button></div>
+      <div id="dogBody">
+        <div class="note"><b>Tahmin</b> değerleri seçili radyo ve ortam ayarlarıyla hesaplanan teorik sonuçlardır; <b>Ölçüm</b> değerleri içe aktarılan saha kayıtlarıdır. İki veri türü her ekranda ayrı etiketlenir.</div>
+        <div class="kpis" id="dogKpis"></div>
+        <div class="grid2">
+          <div class="card"><div class="card-h"><h3>Teslim oranı: ölçüm ve tahmin</h3></div><div id="dogBar"></div></div>
+          <div class="card"><div class="card-h"><h3>Uyum grafiği</h3><span class="muted">Noktalar çizgiye yaklaştıkça uyum artar</span></div><div id="dogSc"></div></div>
+        </div>
+        <div class="card"><div class="card-h"><h3>Karşılaştırma tablosu</h3><div><button class="btn sm" id="dogCsv">CSV indir</button> <button class="btn sm" id="dogXls">Excel indir</button></div></div><div id="dogTable" class="tbl-wrap"></div></div>
+      </div>
+    </section>
+
+    <!-- KAYITLAR -->
+    <section class="view" id="v-kayitlar">
+      <div class="grid2 top-align">
+        <div class="card">
+          <div class="card-h"><h3>Kayıtlı simülasyonlar</h3></div>
+          <div id="runList"></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h3>Dışa aktarım</h3></div>
+          <div class="exp-list">
+            <button class="exp" data-exp="paket"><b>Paket kayıtları</b><span>Son çalıştırmanın paket paket sonuçları</span></button>
+            <button class="exp" data-exp="ozet"><b>Çalıştırma özetleri</b><span>Kayıtlı tüm simülasyonların özet metrikleri</span></button>
+            <button class="exp" data-exp="matris"><b>Senaryo matrisi</b><span>Topoloji × engel karşılaştırma sonuçları</span></button>
+            <button class="exp" data-exp="olcum"><b>Ölçüm kayıtları</b><span>İçe aktarılan ve elle girilen ölçümler</span></button>
+            <button class="exp" data-exp="dogrulama"><b>Ölçüm ↔ tahmin karşılaştırması</b><span>Fark ve hata metrikleriyle</span></button>
+          </div>
+          <div class="row-btns"><label class="tog"><input type="radio" name="fmt" value="csv" checked> CSV</label><label class="tog"><input type="radio" name="fmt" value="xls"> Excel (.xls)</label></div>
+          <hr>
+          <div class="card-h"><h3>Proje dosyası</h3></div>
+          <p class="muted">Ağ tasarımı, ayarlar, ölçümler ve kayıtlar tek bir dosyada.</p>
+          <div class="row-btns"><button class="btn" id="saveProj">Projeyi kaydet (.json)</button><label class="btn">Proje aç<input type="file" id="openProj" accept=".json" hidden></label><button class="btn danger" id="resetAll">Sıfırla</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- YARDIM -->
+    <section class="view" id="v-yardim">
+      <div class="card prose">
+        <h3>Hızlı başlangıç</h3>
+        <ol>
+          <li><b>Ağ Tasarımı</b> ekranında hazır bir senaryo seçin veya kat planını kendiniz çizin. Düğümleri sürükleyin, <i>Duvar</i> aracıyla malzeme ve kalınlığı seçerek engel ekleyin.</li>
+          <li><b>Simülasyon</b> ekranında verici gücü, yayılma faktörü, paket sayısı ve gönderim aralığını belirleyin. İsterseniz bir düğümün belirli bir pakette devre dışı kalmasını tanımlayın.</li>
+          <li><b>Başlat</b> ile paketlerin harita üzerinde ilerleyişini izleyin ya da <b>Anında hesapla</b> ile sonucu hemen alın.</li>
+          <li><b>Paket Analizi</b> ekranında teslim oranı, kayıp, gecikme, röle yükü ve kesinti sonrası toparlanma süresini inceleyin.</li>
+          <li><b>Senaryo Karşılaştırma</b> ile topoloji × malzeme matrisini ve mesafe taramasını tek tıkla üretin.</li>
+          <li>Sahadan topladığınız verileri <b>Ölçüm Kayıtları</b>na aktarın; <b>Ölçüm ↔ Simülasyon</b> ekranında tahminlerle karşılaştırın.</li>
+        </ol>
+        <h3>Ölçüm dosyası biçimi</h3>
+        <p>İlk satır başlık olmalıdır. Desteklenen sütunlar:</p>
+        <pre>deney;topoloji;malzeme;engel_sayisi;mesafe_m;gonderilen;alinan;ort_gecikme_ms;ort_rssi_dbm;ort_snr_db</pre>
+        <p><code>topoloji</code>: dogrudan, role1, role2, paralel · <code>malzeme</code>: karton, ahsap, tugla, beton, doseme, metal</p>
+        <h3>Hesaplama modeli</h3>
+        <ul>
+          <li><b>Yol kaybı:</b> 1 m referanslı log-mesafe modeli, PL = PL₀ + 10·n·log₁₀(d)</li>
+          <li><b>Engel kaybı:</b> Çok duvarlı model; doğrudan hattın kestiği her duvar için malzeme × kalınlık katsayısı</li>
+          <li><b>Alınan sinyal:</b> RSSI = P<sub>tx</sub> + G<sub>tx</sub> + G<sub>rx</sub> − PL − engel kaybı + dalgalanma</li>
+          <li><b>Gürültü tabanı:</b> −174 + 10·log₁₀(BW) + gürültü figürü (6 dB)</li>
+          <li><b>Paket kabulü:</b> SNR, seçilen yayılma faktörünün demodülasyon eşiğinin üzerindeyse paket alınır</li>
+          <li><b>Gecikme:</b> LoRa havada kalma süresi + işlem süresi + aktarım bekleme + tekrar denemeler</li>
+          <li><b>Yönlendirme:</b> Otomatik modda en güvenilir yol seçilir; art arda kayıplarda arızalı düğüm atlanarak yeni yol aranır</li>
+        </ul>
+        <h3>Malzeme zayıflatma değerleri (orta kalınlık)</h3>
+        <div id="matTable" class="tbl-wrap"></div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+/* AfetAğı Lab — Radyo yayılım ve paket iletim modeli */
+(function () {
+  const AA = (window.AA = window.AA || {});
+
+  AA.MATERIALS = {
+    karton: { ad: 'Karton', db: 1.5, renk: '#c9a46e' },
+    ahsap: { ad: 'Ahşap / Alçıpan', db: 4, renk: '#a8743f' },
+    tugla: { ad: 'Tuğla', db: 9, renk: '#b4533c' },
+    beton: { ad: 'Betonarme', db: 16, renk: '#6b7280' },
+    doseme: { ad: 'Kat arası döşeme', db: 21, renk: '#3f4652' },
+    metal: { ad: 'Metal / Çelik kapı', db: 26, renk: '#1f2733' }
+  };
+  AA.THICK = {
+    ince: { ad: 'İnce', k: 0.6 },
+    orta: { ad: 'Orta', k: 1 },
+    kalin: { ad: 'Kalın', k: 1.6 }
+  };
+  // LoRa demodülasyon için gereken minimum SNR (dB)
+  AA.SF_REQ = { 7: -7.5, 8: -10, 9: -12.5, 10: -15, 11: -17.5, 12: -20 };
+
+  AA.defaultRadio = function () {
+    return {
+      txDbm: 0, sf: 7, bw: 125, payload: 20, cr: 1, gain: 2.0,
+      freq: 868, n: 3.3, sigma: 4, nf: 6, girisim: 1.0,
+      retries: 1, procMs: 12, backoffMs: 30,
+      paket: 100, aralik: 8000, yonlendirme: 'otomatik', tohum: 42,
+      algilama: 3
+    };
+  };
+
+  // Tekrarlanabilir rastgele sayı üreteci
+  AA.rng = function (seed) {
+    let a = seed >>> 0 || 1;
+    const r = function () {
+      a |= 0; a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    r.gauss = function () {
+      let u = 0, v = 0;
+      while (u === 0) u = r();
+      while (v === 0) v = r();
+      return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+    };
+    return r;
+  };
+
+  AA.normCdf = function (x) {
+    const t = 1 / (1 + 0.2316419 * Math.abs(x));
+    const d = 0.3989423 * Math.exp((-x * x) / 2);
+    const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+    return x > 0 ? 1 - p : p;
+  };
+
+  // LoRa paket havada kalma süresi (ms) — Semtech formülü
+  AA.airtime = function (sf, bw, payload, cr) {
+    cr = cr || 1;
+    const tSym = (Math.pow(2, sf) / (bw * 1000)) * 1000;
+    const de = sf >= 11 && bw === 125 ? 1 : 0;
+    const tPre = (8 + 4.25) * tSym;
+    const nPay = 8 + Math.max(Math.ceil((8 * payload - 4 * sf + 28 + 16) / (4 * (sf - 2 * de))) * (cr + 4), 0);
+    return tPre + nPay * tSym;
+  };
+
+  AA.noiseFloor = function (cfg) {
+    return -174 + 10 * Math.log10(cfg.bw * 1000) + cfg.nf;
+  };
+
+  function segInter(p1, p2, p3, p4) {
+    const d = (p2.x - p1.x) * (p4.y - p3.y) - (p2.y - p1.y) * (p4.x - p3.x);
+    if (Math.abs(d) < 1e-9) return false;
+    const ua = ((p4.x - p3.x) * (p1.y - p3.y) - (p4.y - p3.y) * (p1.x - p3.x)) / d;
+    const ub = ((p2.x - p1.x) * (p1.y - p3.y) - (p2.y - p1.y) * (p1.x - p3.x)) / d;
+    return ua > 0 && ua < 1 && ub >= 0 && ub <= 1;
+  }
+
+  // İki düğüm arasındaki bağlantı bütçesi
+  AA.link = function (a, b, walls, cfg) {
+    const d = Math.max(0.5, Math.hypot(a.x - b.x, a.y - b.y));
+    const pl0 = 20 * Math.log10(cfg.freq) - 27.55; // 1 m serbest uzay kaybı
+    const pl = pl0 + 10 * cfg.n * Math.log10(d);
+    let wallLoss = 0; const crossed = [];
+    (walls || []).forEach(function (w) {
+      if (segInter(a, b, { x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 })) {
+        const m = AA.MATERIALS[w.mat] || AA.MATERIALS.tugla;
+        const k = (AA.THICK[w.kal] || AA.THICK.orta).k;
+        wallLoss += m.db * k; crossed.push(w);
+      }
+    });
+    const rssi = cfg.txDbm + 2 * cfg.gain - pl - wallLoss;
+    const snr = rssi - AA.noiseFloor(cfg);
+    const margin = snr - AA.SF_REQ[cfg.sf];
+    const pOnce = AA.normCdf(margin / Math.max(cfg.sigma, 0.1)) * (1 - cfg.girisim / 100);
+    const pHop = 1 - Math.pow(1 - pOnce, cfg.retries + 1);
+    return { d: d, pl: pl, wallLoss: wallLoss, walls: crossed.length, rssi: rssi, snr: snr, margin: margin, pOnce: pOnce, pHop: pHop };
+  };
+
+  // En iyi yolu bul (Dijkstra, ağırlık: -ln(başarı) + atlama cezası)
+  AA.bestPath = function (net, cfg, failed, srcId, dstId) {
+    failed = failed || {};
+    const nodes = net.nodes.filter(function (n) { return n.aktif !== false && !failed[n.id]; });
+    const ids = nodes.map(function (n) { return n.id; });
+    if (ids.indexOf(srcId) < 0 || ids.indexOf(dstId) < 0) return null;
+    const byId = {}; nodes.forEach(function (n) { byId[n.id] = n; });
+    const dist = {}, prev = {}, done = {};
+    ids.forEach(function (i) { dist[i] = Infinity; });
+    dist[srcId] = 0;
+    while (true) {
+      let u = null;
+      ids.forEach(function (i) { if (!done[i] && (u === null || dist[i] < dist[u])) u = i; });
+      if (u === null || dist[u] === Infinity) break;
+      done[u] = true;
+      if (u === dstId) break;
+      ids.forEach(function (v) {
+        if (done[v] || v === u) return;
+        if (byId[v].rol === 'kaynak') return;
+        const l = AA.link(byId[u], byId[v], net.walls, cfg);
+        if (l.pHop < 0.03) return;
+        const w = -Math.log(Math.max(l.pHop, 1e-6)) + 0.04 + (byId[v].yedek ? 0.15 : 0);
+        if (dist[u] + w < dist[v]) { dist[v] = dist[u] + w; prev[v] = u; }
+      });
+    }
+    if (dist[dstId] === Infinity) return null;
+    const path = [dstId];
+    while (path[0] !== srcId) path.unshift(prev[path[0]]);
+    return path;
+  };
+
+  // Önceden belirlenmiş yol: kaynak → (yedek olmayan) röleler, kaynağa uzaklık sırasıyla → merkez
+  AA.fixedPath = function (net) {
+    const sd = srcDst(net);
+    if (!sd.s || !sd.g) return null;
+    const s = net.nodes.find(function (n) { return n.id === sd.s; });
+    const rel = net.nodes.filter(function (n) { return n.rol === 'role' && !n.yedek && n.aktif !== false; })
+      .sort(function (a, b) { return Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y); });
+    return [sd.s].concat(rel.map(function (n) { return n.id; })).concat([sd.g]);
+  };
+
+  AA.pathEstimate = function (net, cfg, path) {
+    if (!path) return { p: 0, links: [] };
+    const byId = {}; net.nodes.forEach(function (n) { byId[n.id] = n; });
+    let p = 1; const links = [];
+    for (let i = 0; i < path.length - 1; i++) {
+      const l = AA.link(byId[path[i]], byId[path[i + 1]], net.walls, cfg);
+      p *= l.pHop; links.push(l);
+    }
+    return { p: p, links: links };
+  };
+
+  function srcDst(net) {
+    const s = net.nodes.find(function (n) { return n.rol === 'kaynak'; });
+    const g = net.nodes.find(function (n) { return n.rol === 'merkez'; });
+    return { s: s && s.id, g: g && g.id };
+  }
+  AA.srcDst = srcDst;
+
+  // Paket paket simülasyon
+  AA.simulate = function (net, cfg, scenario) {
+    scenario = scenario || {};
+    const rnd = AA.rng(cfg.tohum);
+    const byId = {}; net.nodes.forEach(function (n) { byId[n.id] = n; });
+    const sd = srcDst(net);
+    const air = AA.airtime(cfg.sf, cfg.bw, cfg.payload, cfg.cr);
+    const ackMs = AA.airtime(cfg.sf, cfg.bw, 4, cfg.cr);
+    const events = [];
+    const fails = (scenario.ariza || []).filter(function (f) { return f.dugum; });
+    const mode = cfg.yonlendirme;
+    const res = { packets: [], forward: {}, events: events, airtime: air };
+    net.nodes.forEach(function (n) { if (n.rol === 'role') res.forward[n.id] = 0; });
+    if (!sd.s || !sd.g) { res.hata = 'Ağda bir kaynak ve bir merkez düğüm olmalıdır.'; return finalize(res, cfg, fails); }
+
+    function failedAt(i) {
+      const f = {};
+      fails.forEach(function (e) {
+        if (i >= e.baslangic && (e.bitis == null || e.bitis === '' || i < e.bitis)) f[e.dugum] = true;
+      });
+      return f;
+    }
+    function planned(known) {
+      if (mode === 'dogrudan') return [sd.s, sd.g];
+      if (mode === 'sabit') return AA.fixedPath(net);
+      return AA.bestPath(net, cfg, known, sd.s, sd.g) || null;
+    }
+    let route = planned({});
+    events.push({ paket: 0, tip: 'bilgi', metin: route ? 'Başlangıç yolu: ' + route.map(nm).join(' → ') : 'Kullanılabilir yol bulunamadı' });
+    let streak = 0; let known = {};
+    function nm(id) { return (byId[id] && byId[id].ad) || id; }
+
+    for (let i = 0; i < cfg.paket; i++) {
+      const failed = failedAt(i);
+      fails.forEach(function (e) {
+        if (i === e.baslangic) events.push({ paket: i, tip: 'ariza', metin: nm(e.dugum) + ' devre dışı kaldı' });
+        if (e.bitis != null && e.bitis !== '' && i === +e.bitis) events.push({ paket: i, tip: 'bilgi', metin: nm(e.dugum) + ' yeniden devrede' });
+      });
+      // Otomatik modda periyodik yol iyileştirme
+      if (mode === 'otomatik' && i > 0 && i % 25 === 0) {
+        Object.keys(known).forEach(function (k) { if (!failed[k]) delete known[k]; });
+        const np = planned(known);
+        if (np && route && np.join() !== route.join()) {
+          route = np; events.push({ paket: i, tip: 'bilgi', metin: 'Yol güncellendi: ' + route.map(nm).join(' → ') });
+        } else if (np && !route) route = np;
+      }
+      const pk = { no: i + 1, t: i * cfg.aralik, basarili: false, gecikme: null, yol: route ? route.slice() : [], atlama: 0, rssi: null, snr: null, kayipYeri: null, deneme: 0 };
+      if (!route) { pk.kayipYeri = 'Yol yok'; res.packets.push(pk); continue; }
+      let lat = 0; let ok = true;
+      for (let h = 0; h < route.length - 1; h++) {
+        const u = byId[route[h]], v = byId[route[h + 1]];
+        if (failed[u.id] || failed[v.id]) { ok = false; pk.kayipAtlama = h; pk.kayipYeri = nm(failed[u.id] ? u.id : v.id) + ' (devre dışı)'; lat += air * (cfg.retries + 1); break; }
+        const l = AA.link(u, v, net.walls, cfg);
+        let hopOk = false;
+        for (let a = 0; a <= cfg.retries; a++) {
+          pk.deneme++;
+          if (a > 0) lat += ackMs + cfg.backoffMs * (0.5 + rnd());
+          lat += air + cfg.procMs * (0.6 + 0.8 * rnd());
+          const snrS = l.snr + rnd.gauss() * cfg.sigma;
+          const inter = rnd() < cfg.girisim / 100;
+          if (snrS >= AA.SF_REQ[cfg.sf] && !inter) { hopOk = true; pk.rssi = l.rssi + (snrS - l.snr); pk.snr = snrS; break; }
+        }
+        if (!hopOk) { ok = false; pk.kayipAtlama = h; pk.kayipYeri = nm(u.id) + ' → ' + nm(v.id); break; }
+        if (v.rol === 'role') res.forward[v.id] = (res.forward[v.id] || 0) + 1;
+        pk.atlama++;
+        if (h < route.length - 2) lat += cfg.backoffMs * rnd(); // aktarım bekleme
+      }
+      pk.basarili = ok; pk.gecikme = ok ? lat : null;
+      res.packets.push(pk);
+      if (ok) streak = 0; else streak++;
+      if (mode === 'otomatik' && streak >= cfg.algilama) {
+        Object.keys(failed).forEach(function (k) { known[k] = true; });
+        const np = planned(known);
+        if (np && np.join() !== route.join()) {
+          route = np; streak = 0;
+          events.push({ paket: i + 1, tip: 'yonlendirme', metin: 'Yeniden yönlendirme: ' + route.map(nm).join(' → ') });
+        } else if (!np) {
+          if (route) events.push({ paket: i + 1, tip: 'ariza', metin: 'Alternatif yol bulunamadı' });
+          route = null; streak = 0;
+          // Arıza bitince tekrar denenecek
+          const nextRec = fails.filter(function (e) { return e.bitis != null && e.bitis !== '' && +e.bitis > i; }).map(function (e) { return +e.bitis; }).sort(function (a, b) { return a - b; })[0];
+          if (nextRec != null) { known = {}; route = null; res._retryAt = nextRec; }
+        } else streak = 0;
+      }
+      if (!route && res._retryAt != null && i + 1 >= res._retryAt) { known = {}; route = planned(failedAt(i + 1)); }
+    }
+    return finalize(res, cfg, fails);
+  };
+
+  function finalize(res, cfg, fails) {
+    const ps = res.packets;
+    const ok = ps.filter(function (p) { return p.basarili; });
+    const lats = ok.map(function (p) { return p.gecikme; }).sort(function (a, b) { return a - b; });
+    const avg = function (a) { return a.length ? a.reduce(function (s, x) { return s + x; }, 0) / a.length : null; };
+    res.ozet = {
+      gonderilen: ps.length, alinan: ok.length,
+      pdr: ps.length ? (ok.length / ps.length) * 100 : 0,
+      kayip: ps.length ? 100 - (ok.length / ps.length) * 100 : 0,
+      ortGecikme: avg(lats), minGecikme: lats[0] || null, maxGecikme: lats[lats.length - 1] || null,
+      p95Gecikme: lats.length ? lats[Math.min(lats.length - 1, Math.floor(lats.length * 0.95))] : null,
+      ortRssi: avg(ok.map(function (p) { return p.rssi; })), ortSnr: avg(ok.map(function (p) { return p.snr; })),
+      ortAtlama: avg(ok.map(function (p) { return p.atlama; })),
+      gorevDongusu: (res.airtime * (1 + cfg.retries * 0.3)) / cfg.aralik * 100
+    };
+    // Toparlanma analizi
+    res.toparlanma = fails.map(function (e) {
+      const st = +e.baslangic;
+      let firstFail = null, rec = null;
+      for (let i = st; i < ps.length; i++) {
+        if (!ps[i].basarili && firstFail === null) firstFail = i;
+        if (firstFail !== null && ps[i].basarili) { rec = i; break; }
+      }
+      if (firstFail === null) return { dugum: e.dugum, durum: 'Kesinti etkilemedi', paket: 0, sure: 0 };
+      if (rec === null) return { dugum: e.dugum, durum: 'Toparlanamadı', paket: ps.length - firstFail, sure: null };
+      return { dugum: e.dugum, durum: 'Toparlandı', paket: rec - firstFail, sure: (rec - firstFail) * cfg.aralik };
+    });
+    return res;
+  }
+
+  // Koridor modeli: senaryo matrisi ve mesafe taraması için soyut yerleşim
+  AA.TOPOLOGIES = {
+    dogrudan: 'Doğrudan bağlantı',
+    role1: 'Bir aktarım düğümü',
+    role2: 'İki aktarım düğümü (seri)',
+    paralel: 'Paralel iki aktarım düğümü'
+  };
+  AA.corridor = function (opt) {
+    const D = opt.mesafe, w = opt.duvar;
+    const nodes = [{ id: 'S', ad: 'Kaynak', rol: 'kaynak', x: 0, y: 10 }, { id: 'G', ad: 'Merkez', rol: 'merkez', x: D, y: 10 }];
+    if (opt.topo === 'role1') nodes.push({ id: 'R1', ad: 'Röle 1', rol: 'role', x: D / 2 + 0.01, y: 10 });
+    if (opt.topo === 'role2') { nodes.push({ id: 'R1', ad: 'Röle 1', rol: 'role', x: D / 3 + 0.01, y: 10 }); nodes.push({ id: 'R2', ad: 'Röle 2', rol: 'role', x: (2 * D) / 3 + 0.01, y: 10 }); }
+    if (opt.topo === 'paralel') { nodes.push({ id: 'R1', ad: 'Röle 1', rol: 'role', x: D / 2 + 0.01, y: 8 }); nodes.push({ id: 'R2', ad: 'Röle 2', rol: 'role', x: D / 2 + 0.01, y: 12, yedek: true }); }
+    const walls = [];
+    for (let k = 1; k <= w; k++) {
+      const x = (D * k) / (w + 1);
+      walls.push({ x1: x, y1: 0, x2: x, y2: 20, mat: opt.malzeme, kal: opt.kalinlik || 'orta' });
+    }
+    return { nodes: nodes, walls: walls };
+  };
+})();
+
+</script>
+<script>
+/* AfetAğı Lab — SVG grafik bileşenleri */
+(function () {
+  const AA = (window.AA = window.AA || {});
+  const NS = 'http://www.w3.org/2000/svg';
+  AA.SERIES = ['#257de0', '#f47230', '#00b894', '#f2a600', '#6a4ce2', '#ee7fac'];
+  AA.OK = '#1a9b4b'; AA.BAD = '#d93b3b';
+
+  let tip;
+  function tooltip() {
+    if (!tip) { tip = document.createElement('div'); tip.className = 'viz-tip'; document.body.appendChild(tip); }
+    return tip;
+  }
+  function showTip(ev, html) {
+    const t = tooltip(); t.innerHTML = html; t.style.display = 'block';
+    const x = ev.clientX + 14, y = ev.clientY + 14;
+    t.style.left = Math.min(x, window.innerWidth - t.offsetWidth - 8) + 'px';
+    t.style.top = Math.min(y, window.innerHeight - t.offsetHeight - 8) + 'px';
+  }
+  function hideTip() { if (tip) tip.style.display = 'none'; }
+  AA.showTip = showTip; AA.hideTip = hideTip;
+
+  function el(tag, attrs, parent) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function text(parent, x, y, s, cls, anchor) {
+    const t = el('text', { x: x, y: y, class: cls || 'ax', 'text-anchor': anchor || 'start' }, parent);
+    t.textContent = s; return t;
+  }
+  function niceMax(v) {
+    if (v <= 0) return 1;
+    const p = Math.pow(10, Math.floor(Math.log10(v)));
+    const n = v / p;
+    return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
+  }
+  const fmt = function (v, d) { return v == null || isNaN(v) ? '—' : Number(v).toLocaleString('tr-TR', { maximumFractionDigits: d == null ? 1 : d }); };
+  AA.fmt = fmt;
+
+  function frame(host, W, H, m) {
+    host.innerHTML = '';
+    const svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'viz', role: 'img' }, host);
+    svg.addEventListener('mouseleave', hideTip);
+    return { svg: svg, x0: m.l, y0: m.t, w: W - m.l - m.r, h: H - m.t - m.b };
+  }
+  function legend(host, series) {
+    if (series.length < 2) return;
+    const d = document.createElement('div'); d.className = 'viz-legend';
+    series.forEach(function (s) {
+      const i = document.createElement('span');
+      i.innerHTML = '<i style="background:' + s.color + '"></i>' + s.name;
+      d.appendChild(i);
+    });
+    host.insertBefore(d, host.firstChild);
+  }
+  function yAxis(f, min, max, ticks, unit, label) {
+    for (let i = 0; i <= ticks; i++) {
+      const v = min + ((max - min) * i) / ticks;
+      const y = f.y0 + f.h - (f.h * i) / ticks;
+      el('line', { x1: f.x0, x2: f.x0 + f.w, y1: y, y2: y, class: i === 0 ? 'base' : 'grid' }, f.svg);
+      text(f.svg, f.x0 - 8, y + 4, fmt(v, 0) + (unit || ''), 'ax', 'end');
+    }
+    if (label) {
+      const t = text(f.svg, 14, f.y0 + f.h / 2, label, 'axl', 'middle');
+      t.setAttribute('transform', 'rotate(-90 14 ' + (f.y0 + f.h / 2) + ')');
+    }
+  }
+
+  // Gruplanmış çubuk grafik
+  AA.barChart = function (host, o) {
+    const W = o.width || 720, H = o.height || 300;
+    const f = frame(host, W, H, { l: 64, r: 16, t: 16, b: 44 });
+    const all = []; o.series.forEach(function (s) { s.values.forEach(function (v) { if (v != null) all.push(v); }); });
+    const max = o.max || niceMax(Math.max.apply(null, all.concat([0])) * 1.05);
+    yAxis(f, 0, max, 4, o.unit, o.yLabel);
+    const nC = o.categories.length, nS = o.series.length;
+    const gw = f.w / nC, pad = Math.min(28, gw * 0.18);
+    const bw = Math.min(56, Math.max(4, (gw - 2 * pad - (nS - 1) * 2) / nS));
+    const used = nS * bw + (nS - 1) * 2;
+    o.categories.forEach(function (c, ci) {
+      const gx = f.x0 + ci * gw + (gw - used) / 2;
+      text(f.svg, f.x0 + ci * gw + gw / 2, f.y0 + f.h + 20, c, 'ax', 'middle');
+      o.series.forEach(function (s, si) {
+        const v = s.values[ci]; if (v == null) return;
+        const bh = (f.h * v) / max, x = gx + si * (bw + 2), y = f.y0 + f.h - bh;
+        const r = Math.min(4, bw / 2, bh);
+        const p = 'M' + x + ',' + (f.y0 + f.h) + 'V' + (y + r) + 'Q' + x + ',' + y + ' ' + (x + r) + ',' + y + 'H' + (x + bw - r) + 'Q' + (x + bw) + ',' + y + ' ' + (x + bw) + ',' + (y + r) + 'V' + (f.y0 + f.h) + 'Z';
+        el('path', { d: p, fill: s.color, class: 'mark' }, f.svg);
+        const hit = el('rect', { x: x - 1, y: f.y0, width: bw + 2, height: f.h, fill: 'transparent' }, f.svg);
+        hit.addEventListener('mousemove', function (ev) { showTip(ev, '<b>' + c + '</b><br><i class="sw" style="background:' + s.color + '"></i>' + s.name + ': <b>' + fmt(v) + (o.unit || '') + '</b>'); });
+        if (o.labels && bw >= 18) text(f.svg, x + bw / 2, y - 5, fmt(v, 0), 'val', 'middle');
+      });
+    });
+    legend(host, o.series);
+  };
+
+  // Çok serili çizgi grafik (crosshair + tooltip)
+  AA.lineChart = function (host, o) {
+    const W = o.width || 720, H = o.height || 300;
+    const f = frame(host, W, H, { l: 64, r: 20, t: 16, b: 46 });
+    let xs = []; o.series.forEach(function (s) { s.points.forEach(function (p) { xs.push(p[0]); }); });
+    const xmin = o.xMin != null ? o.xMin : Math.min.apply(null, xs), xmax = o.xMax != null ? o.xMax : Math.max.apply(null, xs);
+    let ys = []; o.series.forEach(function (s) { s.points.forEach(function (p) { if (p[1] != null) ys.push(p[1]); }); });
+    const ymin = o.yMin != null ? o.yMin : Math.min(0, Math.min.apply(null, ys));
+    const ymax = o.yMax != null ? o.yMax : niceMax(Math.max.apply(null, ys) * 1.05);
+    yAxis(f, ymin, ymax, 4, o.unit, o.yLabel);
+    const X = function (v) { return f.x0 + ((v - xmin) / (xmax - xmin || 1)) * f.w; };
+    const Y = function (v) { return f.y0 + f.h - ((v - ymin) / (ymax - ymin || 1)) * f.h; };
+    const nt = Math.min(8, xs.length);
+    for (let i = 0; i <= nt; i++) {
+      const v = xmin + ((xmax - xmin) * i) / nt;
+      text(f.svg, X(v), f.y0 + f.h + 18, fmt(v, 0), 'ax', 'middle');
+    }
+    if (o.xLabel) text(f.svg, f.x0 + f.w / 2, H - 6, o.xLabel, 'axl', 'middle');
+    o.series.forEach(function (s) {
+      let d = '', pen = false;
+      s.points.forEach(function (p) {
+        if (p[1] == null) { pen = false; return; }
+        d += (pen ? 'L' : 'M') + X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1); pen = true;
+      });
+      el('path', { d: d, fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-linejoin': 'round', class: 'mark' }, f.svg);
+      if (s.points.length <= 30) s.points.forEach(function (p) {
+        if (p[1] != null) el('circle', { cx: X(p[0]), cy: Y(p[1]), r: 4, fill: s.color, stroke: '#fff', 'stroke-width': 2 }, f.svg);
+      });
+    });
+    const cross = el('line', { y1: f.y0, y2: f.y0 + f.h, class: 'cross', style: 'display:none' }, f.svg);
+    const hit = el('rect', { x: f.x0, y: f.y0, width: f.w, height: f.h, fill: 'transparent' }, f.svg);
+    const allX = Array.from(new Set(xs)).sort(function (a, b) { return a - b; });
+    hit.addEventListener('mousemove', function (ev) {
+      const pt = f.svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+      const lp = pt.matrixTransform(f.svg.getScreenCTM().inverse());
+      const xv = xmin + ((lp.x - f.x0) / f.w) * (xmax - xmin);
+      let best = allX[0]; allX.forEach(function (x) { if (Math.abs(x - xv) < Math.abs(best - xv)) best = x; });
+      cross.setAttribute('x1', X(best)); cross.setAttribute('x2', X(best)); cross.style.display = '';
+      let h = '<b>' + (o.xName || '') + ' ' + fmt(best, 1) + (o.xUnit || '') + '</b>';
+      o.series.forEach(function (s) {
+        const p = s.points.find(function (q) { return q[0] === best; });
+        if (p) h += '<br><i class="sw" style="background:' + s.color + '"></i>' + s.name + ': <b>' + (p[1] == null ? 'kayıp' : fmt(p[1]) + (o.unit || '')) + '</b>';
+      });
+      showTip(ev, h);
+    });
+    hit.addEventListener('mouseleave', function () { cross.style.display = 'none'; hideTip(); });
+    legend(host, o.series);
+  };
+
+  // Paket zaman şeridi: her paket bir hücre
+  AA.stripChart = function (host, packets, o) {
+    o = o || {};
+    const W = 720, cols = Math.min(50, packets.length), rows = Math.ceil(packets.length / cols);
+    const cw = W / cols, ch = Math.min(22, cw), H = rows * (ch + 2) + 4;
+    const f = frame(host, W, H, { l: 0, r: 0, t: 0, b: 0 });
+    packets.forEach(function (p, i) {
+      const c = i % cols, r = Math.floor(i / cols);
+      const rc = el('rect', { x: c * cw + 1, y: r * (ch + 2) + 2, width: cw - 2, height: ch, rx: 3, fill: p.basarili ? AA.OK : AA.BAD, class: 'cell' }, f.svg);
+      rc.addEventListener('mousemove', function (ev) {
+        showTip(ev, '<b>Paket #' + p.no + '</b><br>' + (p.basarili ? '✔ Teslim edildi · ' + fmt(p.gecikme, 0) + ' ms · ' + p.atlama + ' atlama<br>RSSI ' + fmt(p.rssi) + ' dBm · SNR ' + fmt(p.snr) + ' dB' : '✖ Kayıp · ' + (p.kayipYeri || '')));
+      });
+    });
+  };
+
+  // Saçılım grafiği (ölçüm vs tahmin) + y=x referansı
+  AA.scatterChart = function (host, pts, o) {
+    const W = 720, H = 320;
+    const f = frame(host, W, H, { l: 64, r: 20, t: 16, b: 46 });
+    const max = o.max || 100;
+    yAxis(f, 0, max, 5, o.unit, o.yLabel);
+    const X = function (v) { return f.x0 + (v / max) * f.w; }, Y = function (v) { return f.y0 + f.h - (v / max) * f.h; };
+    for (let i = 0; i <= 5; i++) text(f.svg, X((max * i) / 5), f.y0 + f.h + 18, fmt((max * i) / 5, 0) + (o.unit || ''), 'ax', 'middle');
+    if (o.xLabel) text(f.svg, f.x0 + f.w / 2, H - 6, o.xLabel, 'axl', 'middle');
+    el('line', { x1: X(0), y1: Y(0), x2: X(max), y2: Y(max), class: 'ref' }, f.svg);
+    text(f.svg, X(max * 0.62) + 6, Y(max * 0.62) + 18, 'tam uyum çizgisi', 'ax', 'start');
+    pts.forEach(function (p) {
+      const c = el('circle', { cx: X(p.x), cy: Y(p.y), r: 6, fill: p.color || AA.SERIES[0], stroke: '#fff', 'stroke-width': 2, class: 'mark' }, f.svg);
+      c.addEventListener('mousemove', function (ev) { showTip(ev, '<b>' + p.label + '</b><br>Ölçülen: ' + fmt(p.x) + (o.unit || '') + '<br>Tahmin: ' + fmt(p.y) + (o.unit || '')); });
+    });
+    if (o.series) legend(host, o.series);
+  };
+})();
+
+</script>
+<script>
+/* AfetAğı Lab — Etkileşimli ağ haritası */
+(function () {
+  const AA = (window.AA = window.AA || {});
+  const NS = 'http://www.w3.org/2000/svg';
+  AA.MAP_W = 60; AA.MAP_H = 34;
+  AA.ROLE = {
+    kaynak: { ad: 'Kaynak düğüm', renk: '#257de0', kisa: 'K' },
+    role: { ad: 'Aktarım (röle) düğümü', renk: '#00a383', kisa: 'R' },
+    merkez: { ad: 'Merkez düğüm', renk: '#6a4ce2', kisa: 'M' }
+  };
+
+  function el(tag, attrs, parent) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  AA.PRESETS = {
+    dogrudan: { ad: 'Doğrudan bağlantı', aciklama: 'Kaynak ile merkez arasında aracı düğüm olmadan tek bağlantı.' },
+    role1: { ad: 'Tek aktarım düğümü', aciklama: 'Kalın betonarme perdenin önüne yerleştirilmiş bir röle.' },
+    role2: { ad: 'İki aktarım düğümü', aciklama: 'Seri bağlı iki röle ile çok atlamalı iletim.' },
+    paralel: { ad: 'Paralel yedekli ağ', aciklama: 'İki paralel röle; biri arızalanırsa diğeri devreye girer.' },
+    bos: { ad: 'Boş kat planı', aciklama: 'Kendi yerleşiminizi sıfırdan çizin.' }
+  };
+  AA.preset = function (key) {
+    const walls = [
+      { id: 'w1', x1: 18, y1: 2, x2: 18, y2: 32, mat: 'tugla', kal: 'orta' },
+      { id: 'w2', x1: 30, y1: 2, x2: 30, y2: 32, mat: 'beton', kal: 'kalin' },
+      { id: 'w3', x1: 42, y1: 2, x2: 42, y2: 32, mat: 'tugla', kal: 'orta' },
+      { id: 'w4', x1: 2, y1: 24, x2: 18, y2: 24, mat: 'ahsap', kal: 'orta' },
+      { id: 'w5', x1: 42, y1: 10, x2: 58, y2: 10, mat: 'ahsap', kal: 'ince' }
+    ];
+    const S = { id: 'K1', ad: 'Kaynak', rol: 'kaynak', x: 7, y: 15, aktif: true };
+    const G = { id: 'M1', ad: 'Merkez', rol: 'merkez', x: 53, y: 19, aktif: true };
+    let nodes = [S, G];
+    if (key === 'role1') nodes.push({ id: 'R1', ad: 'Röle 1', rol: 'role', x: 26, y: 16, aktif: true });
+    if (key === 'role2') { nodes.push({ id: 'R1', ad: 'Röle 1', rol: 'role', x: 24, y: 16, aktif: true }); nodes.push({ id: 'R2', ad: 'Röle 2', rol: 'role', x: 36, y: 17, aktif: true }); }
+    if (key === 'paralel') { nodes.push({ id: 'R1', ad: 'Röle 1', rol: 'role', x: 26, y: 9, aktif: true }); nodes.push({ id: 'R2', ad: 'Röle 2', rol: 'role', x: 26, y: 25, aktif: true, yedek: true }); }
+    if (key === 'bos') return { nodes: [S, G], walls: [], plan: 'bos' };
+    return { nodes: nodes, walls: walls, plan: key };
+  };
+
+  // Haritayı çiz. opt: {editable, route, failed, links, onChange, onSelect, selected, tool, wallMat, wallKal}
+  AA.drawMap = function (host, net, cfg, opt) {
+    opt = opt || {};
+    host.innerHTML = '';
+    const svg = el('svg', { viewBox: '-0.5 -0.5 ' + (AA.MAP_W + 1) + ' ' + (AA.MAP_H + 1), class: 'netmap' + (opt.editable ? ' editable tool-' + (opt.tool || 'sec') : '') }, host);
+    // Izgara
+    const g0 = el('g', { class: 'gridg' }, svg);
+    el('rect', { x: 0, y: 0, width: AA.MAP_W, height: AA.MAP_H, class: 'floor', rx: 0.6 }, g0);
+    for (let x = 0; x <= AA.MAP_W; x += 2) el('line', { x1: x, y1: 0, x2: x, y2: AA.MAP_H, class: x % 10 === 0 ? 'g10' : 'g2' }, g0);
+    for (let y = 0; y <= AA.MAP_H; y += 2) el('line', { x1: 0, y1: y, x2: AA.MAP_W, y2: y, class: y % 10 === 0 ? 'g10' : 'g2' }, g0);
+    // Ölçek çubuğu
+    const sc = el('g', { class: 'scale' }, svg);
+    el('line', { x1: 1, y1: AA.MAP_H - 1, x2: 11, y2: AA.MAP_H - 1 }, sc);
+    el('line', { x1: 1, y1: AA.MAP_H - 1.4, x2: 1, y2: AA.MAP_H - 0.6 }, sc);
+    el('line', { x1: 11, y1: AA.MAP_H - 1.4, x2: 11, y2: AA.MAP_H - 0.6 }, sc);
+    const st = el('text', { x: 6, y: AA.MAP_H - 1.6, 'text-anchor': 'middle' }, sc); st.textContent = '10 m';
+
+    const byId = {}; net.nodes.forEach(function (n) { byId[n.id] = n; });
+    const failed = opt.failed || {};
+
+    // Duvarlar
+    const gw = el('g', {}, svg);
+    net.walls.forEach(function (w) {
+      const m = AA.MATERIALS[w.mat] || AA.MATERIALS.tugla;
+      const sw = { ince: 0.3, orta: 0.5, kalin: 0.8 }[w.kal] || 0.5;
+      const ln = el('line', { x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, stroke: m.renk, 'stroke-width': sw, 'stroke-linecap': 'round', class: 'wall' + (opt.selected === w.id ? ' sel' : '') }, gw);
+      ln.dataset.id = w.id;
+      const hit = el('line', { x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, stroke: 'transparent', 'stroke-width': 1.4, class: 'wallhit' }, gw);
+      hit.dataset.id = w.id; hit.dataset.kind = 'wall';
+      hit.addEventListener('mousemove', function (ev) {
+        if (opt.dragging) return;
+        AA.showTip(ev, '<b>' + m.ad + '</b> · ' + AA.THICK[w.kal].ad + '<br>Zayıflatma ≈ ' + AA.fmt(m.db * AA.THICK[w.kal].k) + ' dB<br>Uzunluk ' + AA.fmt(Math.hypot(w.x2 - w.x1, w.y2 - w.y1)) + ' m');
+      });
+      hit.addEventListener('mouseleave', AA.hideTip);
+    });
+
+    // Bağlantılar
+    const gl = el('g', {}, svg);
+    if (opt.links) {
+      const act = net.nodes.filter(function (n) { return n.aktif !== false && !failed[n.id]; });
+      for (let i = 0; i < act.length; i++) for (let j = i + 1; j < act.length; j++) {
+        const l = AA.link(act[i], act[j], net.walls, cfg);
+        if (l.pHop < 0.2) continue;
+        const c = l.pHop > 0.9 ? '#1a9b4b' : l.pHop > 0.6 ? '#e0a100' : '#d93b3b';
+        const ln = el('line', { x1: act[i].x, y1: act[i].y, x2: act[j].x, y2: act[j].y, stroke: c, class: 'link' }, gl);
+        const a = act[i], b = act[j];
+        const hit = el('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: 'transparent', 'stroke-width': 0.9 }, gl);
+        hit.addEventListener('mousemove', function (ev) {
+          AA.showTip(ev, '<b>' + a.ad + ' ↔ ' + b.ad + '</b><br>Mesafe ' + AA.fmt(l.d) + ' m · ' + l.walls + ' engel (' + AA.fmt(l.wallLoss) + ' dB)<br>RSSI ' + AA.fmt(l.rssi) + ' dBm · SNR ' + AA.fmt(l.snr) + ' dB<br>Tahmini bağlantı başarısı: <b>%' + AA.fmt(l.pHop * 100, 0) + '</b>');
+        });
+        hit.addEventListener('mouseleave', AA.hideTip);
+        void ln;
+      }
+    }
+    if (opt.route && opt.route.length > 1) {
+      for (let i = 0; i < opt.route.length - 1; i++) {
+        const a = byId[opt.route[i]], b = byId[opt.route[i + 1]];
+        if (!a || !b) continue;
+        el('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, class: 'route' }, gl);
+      }
+    }
+    // Paket katmanı
+    el('g', { class: 'pkt-layer' }, svg);
+
+    // Düğümler
+    const gn = el('g', {}, svg);
+    net.nodes.forEach(function (n) {
+      const r = AA.ROLE[n.rol] || AA.ROLE.role;
+      const off = n.aktif === false || failed[n.id];
+      const g = el('g', { class: 'node' + (opt.selected === n.id ? ' sel' : '') + (off ? ' off' : ''), transform: 'translate(' + n.x + ' ' + n.y + ')' }, gn);
+      g.dataset.id = n.id; g.dataset.kind = 'node';
+      el('circle', { r: 2.1, class: 'halo', fill: r.renk }, g);
+      el('circle', { r: 1.15, fill: off ? '#9aa3ae' : r.renk, stroke: '#fff', 'stroke-width': 0.25 }, g);
+      const t = el('text', { y: 0.45, 'text-anchor': 'middle', class: 'nk' }, g); t.textContent = r.kisa;
+      const lb = el('text', { y: 2.7, 'text-anchor': 'middle', class: 'nl' }, g); lb.textContent = n.ad + (n.yedek ? ' (yedek)' : '');
+      if (off) { el('path', { d: 'M-1.6,-1.6L1.6,1.6M1.6,-1.6L-1.6,1.6', class: 'xmark' }, g); }
+      g.addEventListener('mousemove', function (ev) {
+        if (opt.dragging) return;
+        AA.showTip(ev, '<b>' + n.ad + '</b><br>' + r.ad + '<br>Konum: ' + AA.fmt(n.x) + ' m, ' + AA.fmt(n.y) + ' m' + (off ? '<br><span style="color:#d93b3b">Devre dışı</span>' : ''));
+      });
+      g.addEventListener('mouseleave', AA.hideTip);
+    });
+
+    if (opt.editable) bindEditor(svg, net, opt);
+    return svg;
+  };
+
+  function svgPoint(svg, ev) {
+    const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    return { x: Math.max(0.5, Math.min(AA.MAP_W - 0.5, p.x)), y: Math.max(0.5, Math.min(AA.MAP_H - 0.5, p.y)) };
+  }
+  function snap(v, s) { return Math.round(v / s) * s; }
+
+  function bindEditor(svg, net, opt) {
+    let drag = null, draw = null, preview = null;
+    svg.addEventListener('pointerdown', function (ev) {
+      const p = svgPoint(svg, ev);
+      const target = ev.target.closest('[data-kind]');
+      const tool = opt.tool || 'sec';
+      if (tool === 'sil' && target) {
+        const id = target.dataset.id;
+        if (target.dataset.kind === 'node') {
+          const n = net.nodes.find(function (x) { return x.id === id; });
+          if (n && n.rol !== 'role' && net.nodes.filter(function (x) { return x.rol === n.rol; }).length <= 1) { opt.onToast && opt.onToast('Ağda en az bir ' + (n.rol === 'kaynak' ? 'kaynak' : 'merkez') + ' düğüm kalmalıdır.'); return; }
+          net.nodes = net.nodes.filter(function (x) { return x.id !== id; });
+        } else net.walls = net.walls.filter(function (x) { return x.id !== id; });
+        opt.onChange && opt.onChange(null); return;
+      }
+      if (tool === 'dugum') {
+        let k = 1; while (net.nodes.some(function (n) { return n.id === 'R' + k; })) k++;
+        const n = { id: 'R' + k, ad: 'Röle ' + k, rol: 'role', x: snap(p.x, 0.5), y: snap(p.y, 0.5), aktif: true };
+        net.nodes.push(n); opt.onChange && opt.onChange(n.id); return;
+      }
+      if (tool === 'duvar') {
+        draw = { x1: snap(p.x, 1), y1: snap(p.y, 1) };
+        preview = el('line', { x1: draw.x1, y1: draw.y1, x2: draw.x1, y2: draw.y1, class: 'wallprev', stroke: AA.MATERIALS[opt.wallMat || 'tugla'].renk }, svg);
+        svg.setPointerCapture(ev.pointerId); return;
+      }
+      if (target) {
+        const id = target.dataset.id;
+        opt.onSelect && opt.onSelect(id);
+        if (target.dataset.kind === 'node') {
+          const n = net.nodes.find(function (x) { return x.id === id; });
+          drag = { n: n, g: target, moved: false };
+          opt.dragging = true; AA.hideTip();
+          svg.setPointerCapture(ev.pointerId);
+        }
+      } else opt.onSelect && opt.onSelect(null);
+    });
+    svg.addEventListener('pointermove', function (ev) {
+      if (drag) {
+        const p = svgPoint(svg, ev);
+        drag.n.x = snap(p.x, 0.5); drag.n.y = snap(p.y, 0.5); drag.moved = true;
+        drag.g.setAttribute('transform', 'translate(' + drag.n.x + ' ' + drag.n.y + ')');
+        opt.onMove && opt.onMove(drag.n);
+      } else if (draw && preview) {
+        const p = svgPoint(svg, ev);
+        let x2 = snap(p.x, 1), y2 = snap(p.y, 1);
+        if (!ev.shiftKey) { if (Math.abs(x2 - draw.x1) > Math.abs(y2 - draw.y1)) y2 = draw.y1; else x2 = draw.x1; }
+        draw.x2 = x2; draw.y2 = y2;
+        preview.setAttribute('x2', x2); preview.setAttribute('y2', y2);
+      }
+    });
+    svg.addEventListener('pointerup', function () {
+      if (drag) { const moved = drag.moved, id = drag.n.id; drag = null; opt.dragging = false; if (moved) opt.onChange && opt.onChange(id); }
+      if (draw) {
+        if (draw.x2 != null && Math.hypot(draw.x2 - draw.x1, draw.y2 - draw.y1) >= 1) {
+          let k = 1; while (net.walls.some(function (w) { return w.id === 'w' + k; })) k++;
+          const w = { id: 'w' + k, x1: draw.x1, y1: draw.y1, x2: draw.x2, y2: draw.y2, mat: opt.wallMat || 'tugla', kal: opt.wallKal || 'orta' };
+          net.walls.push(w); draw = null; opt.onChange && opt.onChange(w.id); return;
+        }
+        draw = null; if (preview) preview.remove();
+      }
+    });
+  }
+
+  // Animasyonlu paket noktası
+  AA.animatePacket = function (svg, net, path, upTo, ok, ms, done) {
+    const layer = svg.querySelector('.pkt-layer');
+    const byId = {}; net.nodes.forEach(function (n) { byId[n.id] = n; });
+    const dot = el('circle', { r: 0.7, class: 'pkt' }, layer);
+    const pts = path.slice(0, upTo + 2).map(function (id) { return byId[id]; }).filter(Boolean);
+    if (pts.length < 2) { dot.remove(); done && done(); return; }
+    const segs = pts.length - 1, start = performance.now();
+    function step(now) {
+      let t = Math.max(0, (now - start) / (ms * segs));
+      if (t >= 1) t = 1;
+      let pos = t * segs, i = Math.max(0, Math.min(segs - 1, Math.floor(pos))), f = pos - i;
+      // Kayıp paket son atlamanın yarısında kaybolur
+      if (!ok && i === segs - 1) f = Math.min(f, 0.55);
+      const a = pts[i], b = pts[i + 1];
+      dot.setAttribute('cx', a.x + (b.x - a.x) * f); dot.setAttribute('cy', a.y + (b.y - a.y) * f);
+      if (t < 1) requestAnimationFrame(step);
+      else {
+        dot.setAttribute('class', 'pkt ' + (ok ? 'ok' : 'bad'));
+        setTimeout(function () { dot.remove(); }, ok ? 250 : 500);
+        done && done();
+      }
+    }
+    requestAnimationFrame(step);
+  };
+})();
+
+</script>
+<script>
+/* AfetAğı Lab — uygulama arayüzü */
+(function () {
+  const AA = window.AA;
+  const $ = function (s, r) { return (r || document).querySelector(s); };
+  const $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  const fmt = AA.fmt;
+  const KEY = 'afetagi-lab-v1';
+
+  const VIEWS = {
+    panel: ['Genel Bakış', 'Düşük güçlü haberleşme ağlarını tasarlayın, simüle edin ve ölçümlerle karşılaştırın.'],
+    harita: ['Ağ Tasarımı', 'Kat planını çizin, düğümleri yerleştirin ve bağlantı kalitesini anlık görün.'],
+    simulasyon: ['Simülasyon', 'Test paketlerini gönderin, iletimi harita üzerinde canlı izleyin.'],
+    analiz: ['Paket Analizi', 'Teslim oranı, kayıp, gecikme ve bağlantı sürekliliği ayrıntıları.'],
+    karsilastirma: ['Senaryo Karşılaştırma', 'Topoloji, engel malzemesi ve mesafenin etkisini yan yana görün.'],
+    olcum: ['Ölçüm Kayıtları', 'Fiziksel düzenekten alınan ölçümleri içe aktarın veya elle girin.'],
+    dogrulama: ['Ölçüm ↔ Simülasyon', 'Saha ölçümlerini teorik tahminlerle karşılaştırın.'],
+    kayitlar: ['Kayıtlar & Dışa Aktarım', 'Sonuçları CSV veya Excel olarak indirin, projenizi kaydedin.'],
+    yardim: ['Kullanım Kılavuzu', 'Ekranlar, dosya biçimi ve hesaplama modeli.']
+  };
+
+  // ---------- Durum ----------
+  let S;
+  function fresh() {
+    return { net: AA.preset('role1'), preset: 'role1', cfg: AA.defaultRadio(), senaryo: { ariza: [] }, runs: [], last: null, olcumler: [], matris: null };
+  }
+  function load() {
+    try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.net) { S = Object.assign(fresh(), j); S.cfg = Object.assign(AA.defaultRadio(), j.cfg); return; } } catch (e) { /* yoksay */ }
+    S = fresh();
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Tarayıcı depolama alanı dolu; proje dosyası olarak kaydedin.'); }
+  }
+  function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('show'); }, 2600); }
+  AA.toast = toast;
+
+  // ---------- Gezinme ----------
+  let current = 'panel';
+  function go(v) {
+    if (!VIEWS[v]) v = 'panel';
+    current = v;
+    $$('#nav a').forEach(function (a) { a.classList.toggle('active', a.dataset.view === v); });
+    $$('.view').forEach(function (s) { s.classList.toggle('active', s.id === 'v-' + v); });
+    $('#vtitle').textContent = VIEWS[v][0]; $('#vsub').textContent = VIEWS[v][1];
+    $('.side').classList.remove('open');
+    if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v);
+    render(v);
+    window.scrollTo(0, 0);
+  }
+  function render(v) {
+    ({ panel: renderPanel, harita: renderHarita, simulasyon: renderSim, analiz: renderAnaliz, karsilastirma: renderKars, olcum: renderOlcum, dogrulama: renderDog, kayitlar: renderKayit, yardim: renderYardim })[v]();
+    chip();
+  }
+  function chip() {
+    const p = AA.PRESETS[S.preset];
+    $('#scnChip').textContent = (p ? p.ad : 'Özel yerleşim') + ' · ' + S.net.nodes.length + ' düğüm · ' + S.net.walls.length + ' engel';
+  }
+
+  // ---------- Yardımcılar ----------
+  function nodeName(id) { const n = S.net.nodes.find(function (x) { return x.id === id; }); return n ? n.ad : id; }
+  function kpi(label, val, sub, cls) { return '<div class="kpi ' + (cls || '') + '"><span>' + label + '</span><b>' + val + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>'; }
+  function table(cols, rows) {
+    let h = '<table><thead><tr>' + cols.map(function (c) { return '<th class="' + (c.num ? 'num' : '') + '">' + c.t + '</th>'; }).join('') + '</tr></thead><tbody>';
+    rows.forEach(function (r) { h += '<tr>' + cols.map(function (c, i) { return '<td class="' + (c.num ? 'num' : '') + '">' + (r[i] == null ? '—' : r[i]) + '</td>'; }).join('') + '</tr>'; });
+    return h + '</tbody></table>';
+  }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function stamp() { const d = new Date(); return d.toLocaleDateString('tr-TR') + ' ' + d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }); }
+  function pdrPill(p) { return '<span class="pill ' + (p >= 90 ? 'ok' : p >= 60 ? 'warn' : 'bad') + '">%' + fmt(p) + '</span>'; }
+
+  // ---------- Dışa aktarım ----------
+  function download(name, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  function toCsv(head, rows) {
+    const cell = function (v) {
+      if (v == null) return '';
+      if (typeof v === 'number') return String(Math.round(v * 1000) / 1000).replace('.', ',');
+      const s = String(v); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    };
+    return '\ufeff' + [head].concat(rows).map(function (r) { return r.map(cell).join(';'); }).join('\r\n');
+  }
+  function toXls(sheet, head, rows) {
+    const x = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+    const row = function (r, bold) {
+      return '<Row>' + r.map(function (v) {
+        if (typeof v === 'number' && isFinite(v)) return '<Cell><Data ss:Type="Number">' + (Math.round(v * 1000) / 1000) + '</Data></Cell>';
+        return '<Cell' + (bold ? ' ss:StyleID="h"' : '') + '><Data ss:Type="String">' + x(v == null ? '' : v) + '</Data></Cell>';
+      }).join('') + '</Row>';
+    };
+    return '<?xml version="1.0" encoding="UTF-8"?>\n<?mso-application progid="Excel.Sheet"?>\n<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles><Style ss:ID="h"><Font ss:Bold="1"/><Interior ss:Color="#E6F3EF" ss:Pattern="Solid"/></Style></Styles><Worksheet ss:Name="' + x(sheet) + '"><Table>' + row(head, true) + rows.map(function (r) { return row(r); }).join('') + '</Table></Worksheet></Workbook>';
+  }
+  function exportData(kind, format) {
+    const d = dataset(kind);
+    if (!d) { toast('Dışa aktarılacak veri yok.'); return; }
+    if (format === 'xls') download(d.file + '.xls', toXls(d.sheet, d.head, d.rows), 'application/vnd.ms-excel');
+    else download(d.file + '.csv', toCsv(d.head, d.rows), 'text/csv;charset=utf-8');
+    toast(d.rows.length + ' satır indirildi.');
+  }
+  function dataset(kind) {
+    if (kind === 'paket') {
+      if (!S.last) return null;
+      return { file: 'paket_kayitlari', sheet: 'Paketler', head: ['paket_no', 'zaman_ms', 'durum', 'gecikme_ms', 'atlama', 'yol', 'rssi_dbm', 'snr_db', 'deneme', 'kayip_yeri'],
+        rows: S.last.packets.map(function (p) { return [p.no, p.t, p.basarili ? 'teslim' : 'kayip', p.gecikme, p.atlama, p.yol.map(nodeName).join(' > '), p.basarili ? p.rssi : null, p.basarili ? p.snr : null, p.deneme, p.kayipYeri || '']; }) };
+    }
+    if (kind === 'ozet') {
+      const runs = S.runs.length ? S.runs : (S.last ? [S.last] : []);
+      if (!runs.length) return null;
+      return { file: 'calistirma_ozetleri', sheet: 'Özetler', head: ['ad', 'tarih', 'yerlesim', 'yonlendirme', 'tx_dbm', 'sf', 'gonderilen', 'alinan', 'teslim_orani_yuzde', 'kayip_yuzde', 'ort_gecikme_ms', 'p95_gecikme_ms', 'ort_rssi_dbm', 'ort_snr_db', 'kesinti_toparlanma'],
+        rows: runs.map(function (r) { const o = r.ozet; return [r.ad, r.tarih, r.yerlesim, r.cfg.yonlendirme, r.cfg.txDbm, r.cfg.sf, o.gonderilen, o.alinan, o.pdr, o.kayip, o.ortGecikme, o.p95Gecikme, o.ortRssi, o.ortSnr, (r.toparlanma || []).map(function (t) { return nodeName(t.dugum) + ': ' + t.durum + (t.sure != null ? ' (' + t.sure + ' ms)' : ''); }).join(' | ')]; }) };
+    }
+    if (kind === 'matris') {
+      if (!S.matris) return null;
+      return { file: 'senaryo_matrisi', sheet: 'Matris', head: ['topoloji', 'malzeme', 'mesafe_m', 'engel_sayisi', 'kalinlik', 'gonderilen', 'alinan', 'teslim_orani_yuzde', 'kayip_yuzde', 'ort_gecikme_ms', 'ort_rssi_dbm'],
+        rows: S.matris.rows.map(function (r) { return [AA.TOPOLOGIES[r.topo], AA.MATERIALS[r.mat].ad, r.mesafe, r.duvar, AA.THICK[r.kal].ad, r.o.gonderilen, r.o.alinan, r.o.pdr, r.o.kayip, r.o.ortGecikme, r.o.ortRssi]; }) };
+    }
+    if (kind === 'olcum') {
+      if (!S.olcumler.length) return null;
+      return { file: 'olcum_kayitlari', sheet: 'Ölçümler', head: ['deney', 'topoloji', 'malzeme', 'engel_sayisi', 'mesafe_m', 'gonderilen', 'alinan', 'ort_gecikme_ms', 'ort_rssi_dbm', 'ort_snr_db'],
+        rows: S.olcumler.map(function (m) { return [m.ad, m.topo, m.mat, m.duvar, m.mesafe, m.gon, m.al, m.gec, m.rssi, m.snr]; }) };
+    }
+    if (kind === 'dogrulama') {
+      const c = compare(); if (!c.length) return null;
+      return { file: 'olcum_tahmin_karsilastirma', sheet: 'Karşılaştırma', head: ['deney', 'topoloji', 'malzeme', 'mesafe_m', 'olculen_teslim_yuzde', 'tahmin_teslim_yuzde', 'fark_yuzde_puan', 'olculen_gecikme_ms', 'tahmin_gecikme_ms', 'olculen_rssi_dbm', 'tahmin_rssi_dbm'],
+        rows: c.map(function (r) { return [r.m.ad, AA.TOPOLOGIES[r.m.topo] || r.m.topo, (AA.MATERIALS[r.m.mat] || {}).ad || r.m.mat, r.m.mesafe, r.mp, r.sp, r.sp - r.mp, r.m.gec, r.s.ortGecikme, r.m.rssi, r.s.ortRssi]; }) };
+    }
+  }
+
+  // ---------- GENEL BAKIŞ ----------
+  function renderPanel() {
+    const route = S.net && AA.simulate ? planRoute() : null;
+    AA.drawMap($('#heroMap'), S.net, S.cfg, { route: route, links: false });
+    const r = S.last;
+    if (r) {
+      const o = r.ozet;
+      $('#panelKpis').innerHTML = kpi('Paket teslim oranı', '%' + fmt(o.pdr), o.alinan + ' / ' + o.gonderilen + ' paket', o.pdr >= 90 ? 'ok' : o.pdr < 60 ? 'bad' : '') +
+        kpi('Paket kaybı', '%' + fmt(o.kayip), (o.gonderilen - o.alinan) + ' paket', o.kayip > 10 ? 'bad' : '') +
+        kpi('Ortalama gecikme', fmt(o.ortGecikme, 0) + ' ms', 'P95: ' + fmt(o.p95Gecikme, 0) + ' ms') +
+        kpi('Ortalama RSSI', fmt(o.ortRssi) + ' dBm', 'SNR ' + fmt(o.ortSnr) + ' dB') +
+        kpi('Ortalama atlama', fmt(o.ortAtlama), 'düğüm arası geçiş');
+      $('#panelRunName').textContent = r.ad;
+      AA.stripChart($('#panelStrip'), r.packets);
+    } else {
+      $('#panelKpis').innerHTML = kpi('Paket teslim oranı', '—', 'henüz çalıştırma yok') + kpi('Paket kaybı', '—') + kpi('Ortalama gecikme', '—') + kpi('Ortalama RSSI', '—') + kpi('Düğüm sayısı', S.net.nodes.length);
+      $('#panelStrip').innerHTML = '<div class="empty">Simülasyon çalıştırıldığında paket teslim durumu burada görünür.</div>';
+      $('#panelRunName').textContent = '';
+    }
+    runList($('#panelRuns'), 5);
+  }
+  function runList(host, limit) {
+    const runs = S.runs.slice().reverse().slice(0, limit || 100);
+    if (!runs.length) { host.innerHTML = '<div class="empty">Kayıtlı çalıştırma yok.</div>'; return; }
+    host.innerHTML = runs.map(function (r) {
+      return '<div class="runitem"><div class="t"><b>' + esc(r.ad) + '</b><span>' + r.tarih + ' · ' + esc(r.yerlesim) + ' · ' + r.ozet.gonderilen + ' paket · ' + fmt(r.ozet.ortGecikme, 0) + ' ms</span></div>' + pdrPill(r.ozet.pdr) +
+        (limit > 10 ? ' <button class="btn sm" data-open="' + r.id + '">Aç</button> <button class="icon-btn" data-del="' + r.id + '" title="Sil">✕</button>' : '') + '</div>';
+    }).join('');
+    $$('[data-open]', host).forEach(function (b) { b.onclick = function () { const r = S.runs.find(function (x) { return x.id === b.dataset.open; }); if (r) { S.last = r; save(); go('analiz'); } }; });
+    $$('[data-del]', host).forEach(function (b) { b.onclick = function () { S.runs = S.runs.filter(function (x) { return x.id !== b.dataset.del; }); save(); renderKayit(); }; });
+  }
+  function planRoute() {
+    const sd = AA.srcDst(S.net);
+    if (S.cfg.yonlendirme === 'dogrudan') return [sd.s, sd.g];
+    if (S.cfg.yonlendirme === 'sabit') return AA.fixedPath(S.net);
+    return AA.bestPath(S.net, S.cfg, {}, sd.s, sd.g);
+  }
+
+  // ---------- AĞ TASARIMI ----------
+  let tool = 'sec', selected = null;
+  function renderHarita() {
+    const route = $('#showRoute').checked ? planRoute() : null;
+    AA.drawMap($('#editMap'), S.net, S.cfg, {
+      editable: true, tool: tool, selected: selected, links: $('#showLinks').checked, route: route,
+      wallMat: $('#wallMat').value, wallKal: $('#wallKal').value,
+      onSelect: function (id) { selected = id; renderProps(); highlight(); },
+      onChange: function (id) { selected = id; S.preset = 'ozel'; save(); renderHarita(); },
+      onMove: function () { renderProps(); },
+      onToast: toast
+    });
+    renderProps(); renderLinks(); chip();
+  }
+  function highlight() {
+    $$('#editMap .node, #editMap .wall').forEach(function (e) { e.classList.toggle('sel', e.dataset.id === selected); });
+  }
+  function renderProps() {
+    const c = $('#propCard');
+    const n = S.net.nodes.find(function (x) { return x.id === selected; });
+    const w = S.net.walls.find(function (x) { return x.id === selected; });
+    if (n) {
+      c.innerHTML = '<div class="card-h"><h3>Düğüm özellikleri</h3></div><div class="prop">' +
+        '<label>Ad<input id="p-ad" value="' + esc(n.ad) + '"></label>' +
+        '<label>Görev<select id="p-rol"><option value="kaynak">Kaynak düğüm</option><option value="role">Aktarım (röle) düğümü</option><option value="merkez">Merkez düğüm</option></select></label>' +
+        '<div class="rowc"><label class="tog"><input type="checkbox" id="p-aktif"' + (n.aktif !== false ? ' checked' : '') + '> Devrede</label>' +
+        (n.rol === 'role' ? '<label class="tog"><input type="checkbox" id="p-yedek"' + (n.yedek ? ' checked' : '') + '> Yedek düğüm</label>' : '') + '</div>' +
+        '<div class="meta">Konum: <b>' + fmt(n.x) + ' m, ' + fmt(n.y) + ' m</b><br>Kimlik: ' + n.id + '</div></div>';
+      $('#p-rol').value = n.rol;
+      $('#p-ad').oninput = function () { n.ad = this.value; save(); renderLinks(); const lb = $('#editMap .node[data-id="' + n.id + '"] .nl'); if (lb) lb.textContent = n.ad; };
+      $('#p-rol').onchange = function () {
+        if (this.value !== 'role') S.net.nodes.forEach(function (x) { if (x !== n && x.rol === this.value) x.rol = 'role'; }, this);
+        n.rol = this.value; S.preset = 'ozel'; save(); renderHarita();
+      };
+      $('#p-aktif').onchange = function () { n.aktif = this.checked; save(); renderHarita(); };
+      if ($('#p-yedek')) $('#p-yedek').onchange = function () { n.yedek = this.checked; save(); renderHarita(); };
+    } else if (w) {
+      c.innerHTML = '<div class="card-h"><h3>Engel özellikleri</h3></div><div class="prop">' +
+        '<label>Malzeme<select id="p-mat">' + matOptions() + '</select></label>' +
+        '<label>Kalınlık<select id="p-kal">' + kalOptions() + '</select></label>' +
+        '<div class="meta">Uzunluk: <b>' + fmt(Math.hypot(w.x2 - w.x1, w.y2 - w.y1)) + ' m</b><br>Tek geçiş zayıflatması: <b>' + fmt(AA.MATERIALS[w.mat].db * AA.THICK[w.kal].k) + ' dB</b></div></div>';
+      $('#p-mat').value = w.mat; $('#p-kal').value = w.kal;
+      $('#p-mat').onchange = function () { w.mat = this.value; S.preset = 'ozel'; save(); renderHarita(); };
+      $('#p-kal').onchange = function () { w.kal = this.value; S.preset = 'ozel'; save(); renderHarita(); };
+    } else {
+      const p = AA.PRESETS[S.preset];
+      c.innerHTML = '<div class="card-h"><h3>Yerleşim</h3></div><div class="prop"><div class="meta"><b>' + (p ? p.ad : 'Özel yerleşim') + '</b><br>' + (p ? p.aciklama : 'Hazır senaryodan türetilmiş, düzenlenmiş yerleşim.') +
+        '<br><br>Düğüm: <b>' + S.net.nodes.length + '</b> · Engel: <b>' + S.net.walls.length + '</b><br>Planlanan yol: <b>' + ((planRoute() || []).map(nodeName).join(' → ') || 'yok') + '</b></div>' +
+        '<p class="muted">Bir düğüme veya duvara tıklayarak özelliklerini düzenleyin.</p></div>';
+    }
+  }
+  function renderLinks() {
+    const act = S.net.nodes.filter(function (n) { return n.aktif !== false; });
+    const rows = [];
+    for (let i = 0; i < act.length; i++) for (let j = i + 1; j < act.length; j++) {
+      const l = AA.link(act[i], act[j], S.net.walls, S.cfg);
+      rows.push([act[i].ad + ' ↔ ' + act[j].ad, fmt(l.d), l.walls, fmt(l.rssi), pdrPill(l.pHop * 100)]);
+    }
+    $('#linkTable').innerHTML = table([{ t: 'Bağlantı' }, { t: 'm', num: 1 }, { t: 'Engel', num: 1 }, { t: 'RSSI', num: 1 }, { t: 'Başarı', num: 1 }], rows);
+  }
+  function matOptions() { return Object.keys(AA.MATERIALS).map(function (k) { return '<option value="' + k + '">' + AA.MATERIALS[k].ad + '</option>'; }).join(''); }
+  function kalOptions() { return Object.keys(AA.THICK).map(function (k) { return '<option value="' + k + '">' + AA.THICK[k].ad + '</option>'; }).join(''); }
+  function topoOptions() { return Object.keys(AA.TOPOLOGIES).map(function (k) { return '<option value="' + k + '">' + AA.TOPOLOGIES[k] + '</option>'; }).join(''); }
+
+  // ---------- SİMÜLASYON ----------
+  const CFG_FIELDS = ['txDbm', 'sf', 'bw', 'payload', 'retries', 'n', 'sigma', 'girisim', 'paket', 'aralik', 'yonlendirme', 'tohum'];
+  const OUT = { txDbm: function (v) { return v + ' dBm (' + fmt(Math.pow(10, v / 10), 1) + ' mW)'; }, n: function (v) { return fmt(v, 1); }, sigma: function (v) { return fmt(v, 1) + ' dB'; }, girisim: function (v) { return '%' + fmt(v, 1); } };
+  function bindCfg() {
+    CFG_FIELDS.forEach(function (k) {
+      const e = $('#c-' + k);
+      e.addEventListener('input', function () {
+        S.cfg[k] = k === 'yonlendirme' ? e.value : Number(e.value);
+        if (OUT[k]) $('#o-' + k).textContent = OUT[k](S.cfg[k]);
+        duty(); save();
+      });
+    });
+  }
+  function fillCfg() {
+    CFG_FIELDS.forEach(function (k) { $('#c-' + k).value = S.cfg[k]; if (OUT[k]) $('#o-' + k).textContent = OUT[k](S.cfg[k]); });
+    duty();
+  }
+  function duty() {
+    const air = AA.airtime(S.cfg.sf, S.cfg.bw, S.cfg.payload, S.cfg.cr);
+    const d = (air / S.cfg.aralik) * 100;
+    const b = $('#dutyBox');
+    b.className = 'duty' + (d > 1 ? ' warn' : '');
+    b.innerHTML = 'Paket havada kalma süresi: <b>' + fmt(air, 1) + ' ms</b><br>Kaynak görev döngüsü: <b>%' + fmt(d, 2) + '</b> ' + (d > 1 ? '— %1 sınırını aşıyor, gönderim aralığını artırın' : '— %1 sınırı içinde');
+  }
+  function renderFails() {
+    const host = $('#failList');
+    const opts = function (sel) { return '<option value="">— düğüm seçin —</option>' + S.net.nodes.map(function (n) { return '<option value="' + n.id + '"' + (n.id === sel ? ' selected' : '') + '>' + esc(n.ad) + '</option>'; }).join(''); };
+    host.innerHTML = S.senaryo.ariza.map(function (f, i) {
+      return '<div class="failrow"><label>Düğüm<select data-i="' + i + '" data-k="dugum">' + opts(f.dugum) + '</select></label><label>Paketten itibaren<input type="number" min="0" data-i="' + i + '" data-k="baslangic" value="' + f.baslangic + '"></label><label>Geri dönüş (ops.)<input type="number" min="0" data-i="' + i + '" data-k="bitis" value="' + (f.bitis == null ? '' : f.bitis) + '" placeholder="yok"></label><button data-rm="' + i + '" title="Kaldır">✕</button></div>';
+    }).join('') || '<p class="muted" style="margin:0 0 8px">Tanımlı kesinti yok. Bir düğümün test sırasında enerjisinin kesilmesini canlandırmak için ekleyin.</p>';
+    $$('[data-k]', host).forEach(function (e) {
+      e.onchange = function () {
+        const f = S.senaryo.ariza[+e.dataset.i];
+        f[e.dataset.k] = e.dataset.k === 'dugum' ? e.value : (e.value === '' ? null : Number(e.value));
+        save();
+      };
+    });
+    $$('[data-rm]', host).forEach(function (b) { b.onclick = function () { S.senaryo.ariza.splice(+b.dataset.rm, 1); save(); renderFails(); }; });
+  }
+
+  let anim = null;
+  function renderSim() {
+    fillCfg(); renderFails();
+    if (!anim || !anim.running) {
+      const route = planRoute();
+      anim = anim || {};
+      anim.svg = AA.drawMap($('#simMap'), S.net, S.cfg, { route: route });
+      $('#lv-path').textContent = route ? route.map(nodeName).join(' → ') : 'Yol yok';
+    }
+  }
+  function startRun(instant) {
+    if (anim && anim.running) return;
+    const res = AA.simulate(S.net, S.cfg, S.senaryo);
+    if (res.hata) { toast(res.hata); return; }
+    const p = AA.PRESETS[S.preset];
+    const run = {
+      id: 'r' + Date.now(), ad: 'Çalıştırma ' + (S.runs.length + 1) + ' — ' + (p ? p.ad : 'Özel yerleşim'), tarih: stamp(), yerlesim: p ? p.ad : 'Özel yerleşim',
+      cfg: Object.assign({}, S.cfg), senaryo: JSON.parse(JSON.stringify(S.senaryo)), net: JSON.parse(JSON.stringify(S.net)),
+      packets: res.packets, ozet: res.ozet, events: res.events, forward: res.forward, toparlanma: res.toparlanma, airtime: res.airtime
+    };
+    const log = $('#simLog'); log.innerHTML = '';
+    const evAt = {}; res.events.forEach(function (e) { (evAt[e.paket] = evAt[e.paket] || []).push(e); });
+    let i = 0, ok = 0;
+    function line(cls, t) { const d = document.createElement('div'); d.className = cls; d.textContent = t; log.appendChild(d); log.scrollTop = log.scrollHeight; }
+    function finish() {
+      anim.running = false;
+      S.last = run; S.runs.push(run); if (S.runs.length > 30) S.runs.shift(); save();
+      $('#simStart').disabled = false; $('#simPause').disabled = true; $('#simInstant').disabled = false;
+      $('#simStatus').textContent = 'Tamamlandı · teslim oranı %' + fmt(run.ozet.pdr);
+      line('info', '■ Test tamamlandı: ' + run.ozet.alinan + '/' + run.ozet.gonderilen + ' paket teslim edildi (%' + fmt(run.ozet.pdr) + ')');
+      toast('Simülasyon tamamlandı. Analiz ekranında ayrıntıları inceleyin.');
+    }
+    function stepUI(pk) {
+      if (pk.basarili) ok++;
+      $('#lv-sent').textContent = i; $('#lv-ok').textContent = ok; $('#lv-bad').textContent = i - ok;
+      $('#lv-pdr').textContent = '%' + fmt((ok / i) * 100);
+      $('#lv-lat').textContent = pk.basarili ? fmt(pk.gecikme, 0) + ' ms' : 'kayıp';
+      $('#lv-path').textContent = pk.yol.length ? pk.yol.map(nodeName).join(' → ') : 'Yol yok';
+      $('#simBar').style.width = (i / res.packets.length) * 100 + '%';
+    }
+    (evAt[0] || []).forEach(function (e) { line('info', '• ' + e.metin); });
+    if (instant) {
+      res.packets.forEach(function (pk, k) {
+        (k > 0 ? evAt[k] || [] : []).forEach(function (e) { line(e.tip === 'ariza' ? 'ev' : 'info', '⚑ [#' + (k + 1) + '] ' + e.metin); });
+        i = k + 1; stepUI(pk);
+      });
+      const route = res.packets.length ? res.packets[res.packets.length - 1].yol : null;
+      const failed = {}; (S.senaryo.ariza || []).forEach(function (f) { if (f.dugum && (f.bitis == null || f.bitis > res.packets.length)) failed[f.dugum] = true; });
+      AA.drawMap($('#simMap'), S.net, S.cfg, { route: route, failed: failed });
+      line('info', '… ' + res.packets.length + ' paket anında hesaplandı');
+      anim = { running: false };
+      finish(); return;
+    }
+    anim = { running: true, paused: false };
+    $('#simStart').disabled = true; $('#simPause').disabled = false; $('#simInstant').disabled = true;
+    let lastKey = '';
+    function next() {
+      if (!anim.running) return;
+      if (anim.paused) { anim.wait = next; return; }
+      if (i >= res.packets.length) { finish(); return; }
+      const pk = res.packets[i];
+      (i > 0 ? evAt[i] || [] : []).forEach(function (e) { line(e.tip === 'ariza' ? 'ev' : 'info', '⚑ [#' + (i + 1) + '] ' + e.metin); });
+      const failed = {}; (S.senaryo.ariza || []).forEach(function (f) { if (f.dugum && i >= f.baslangic && (f.bitis == null || i < f.bitis)) failed[f.dugum] = true; });
+      const key = pk.yol.join() + '|' + Object.keys(failed).join();
+      if (key !== lastKey) { anim.svg = AA.drawMap($('#simMap'), S.net, S.cfg, { route: pk.yol, failed: failed }); lastKey = key; }
+      i++;
+      const speed = Number($('#simSpeed').value);
+      const hopMs = 560 / speed;
+      $('#simStatus').textContent = 'Paket ' + i + ' / ' + res.packets.length;
+      const upTo = pk.basarili ? pk.yol.length - 2 : (pk.kayipAtlama != null ? pk.kayipAtlama : 0);
+      AA.animatePacket(anim.svg, S.net, pk.yol, upTo, pk.basarili, hopMs, function () {
+        line(pk.basarili ? 'ok' : 'bad', (pk.basarili ? '✔' : '✖') + ' Paket #' + pk.no + (pk.basarili ? ' teslim · ' + fmt(pk.gecikme, 0) + ' ms · ' + pk.atlama + ' atlama · RSSI ' + fmt(pk.rssi) + ' dBm' : ' kayıp · ' + (pk.kayipYeri || '')));
+        stepUI(pk);
+        setTimeout(next, 120 / speed);
+      });
+    }
+    next();
+  }
+
+  // ---------- ANALİZ ----------
+  function renderAnaliz() {
+    const r = S.last;
+    $('#analizEmpty').style.display = r ? 'none' : '';
+    $('#analizBody').style.display = r ? '' : 'none';
+    if (!r) return;
+    const o = r.ozet;
+    const rec = (r.toparlanma || [])[0];
+    $('#anKpis').innerHTML =
+      kpi('Gönderilen paket', o.gonderilen, r.cfg.aralik + ' ms aralıkla') +
+      kpi('Teslim edilen', o.alinan, '%' + fmt(o.pdr) + ' teslim oranı', 'ok') +
+      kpi('Paket kaybı', '%' + fmt(o.kayip), (o.gonderilen - o.alinan) + ' paket', o.kayip > 10 ? 'bad' : '') +
+      kpi('Ortalama gecikme', fmt(o.ortGecikme, 0) + ' ms', 'en az ' + fmt(o.minGecikme, 0) + ' · en çok ' + fmt(o.maxGecikme, 0)) +
+      kpi('Ortalama RSSI / SNR', fmt(o.ortRssi, 1), 'dBm · SNR ' + fmt(o.ortSnr, 1) + ' dB') +
+      (rec ? kpi('Kesinti sonrası', rec.durum === 'Toparlandı' ? fmt(rec.sure / 1000, 1) + ' sn' : rec.durum, rec.durum === 'Toparlandı' ? rec.paket + ' paket içinde toparlandı' : nodeName(rec.dugum), rec.durum === 'Toparlanamadı' ? 'bad' : '') : kpi('Ortalama atlama', fmt(o.ortAtlama), 'düğüm arası geçiş'));
+    AA.stripChart($('#anStrip'), r.packets);
+    AA.lineChart($('#anLat'), { series: [{ name: 'Gecikme', color: AA.SERIES[0], points: r.packets.map(function (p) { return [p.no, p.basarili ? p.gecikme : null]; }) }], unit: ' ms', xLabel: 'Paket numarası', xName: 'Paket', yLabel: 'Gecikme (ms)' });
+    const roll = r.packets.map(function (p, i) { const w = r.packets.slice(Math.max(0, i - 9), i + 1); return [p.no, (w.filter(function (x) { return x.basarili; }).length / w.length) * 100]; });
+    AA.lineChart($('#anRoll'), { series: [{ name: 'Teslim oranı', color: AA.SERIES[2], points: roll }], unit: '%', yMin: 0, yMax: 100, xLabel: 'Paket numarası', xName: 'Paket', yLabel: 'Teslim oranı (%)' });
+    const fk = Object.keys(r.forward || {});
+    if (fk.length) AA.barChart($('#anFwd'), { categories: fk.map(function (k) { return (r.net.nodes.find(function (n) { return n.id === k; }) || {}).ad || k; }), series: [{ name: 'İletilen paket', color: AA.SERIES[2], values: fk.map(function (k) { return r.forward[k]; }) }], labels: true, yLabel: 'Paket', height: 240 });
+    else $('#anFwd').innerHTML = '<div class="empty">Bu yerleşimde aktarım düğümü yok; tüm paketler doğrudan iletildi.</div>';
+    let h = '';
+    if (r.toparlanma && r.toparlanma.length) {
+      h += table([{ t: 'Düğüm' }, { t: 'Durum' }, { t: 'Etkilenen paket', num: 1 }, { t: 'Toparlanma', num: 1 }], r.toparlanma.map(function (t) {
+        return [esc((r.net.nodes.find(function (n) { return n.id === t.dugum; }) || {}).ad || t.dugum), '<span class="pill ' + (t.durum === 'Toparlandı' ? 'ok' : t.durum === 'Toparlanamadı' ? 'bad' : 'warn') + '">' + t.durum + '</span>', t.paket, t.sure != null ? fmt(t.sure / 1000, 1) + ' sn' : '—'];
+      }));
+    } else h += '<p class="muted">Bu çalıştırmada düğüm kesintisi tanımlanmadı.</p>';
+    h += '<h4 class="ch" style="margin-top:14px">Olaylar</h4>' + table([{ t: 'Paket', num: 1 }, { t: 'Olay' }], (r.events || []).map(function (e) { return ['#' + (e.paket + (e.paket ? 0 : 1)), esc(e.metin)]; }));
+    $('#anRec').innerHTML = h;
+    $('#anTable').innerHTML = table([{ t: '#', num: 1 }, { t: 'Zaman (sn)', num: 1 }, { t: 'Durum' }, { t: 'Gecikme (ms)', num: 1 }, { t: 'Atlama', num: 1 }, { t: 'RSSI', num: 1 }, { t: 'SNR', num: 1 }, { t: 'Yol / kayıp yeri' }],
+      r.packets.map(function (p) {
+        const nm = function (id) { return (r.net.nodes.find(function (n) { return n.id === id; }) || {}).ad || id; };
+        return [p.no, fmt(p.t / 1000, 1), p.basarili ? '<span class="pill ok">Teslim</span>' : '<span class="pill bad">Kayıp</span>', p.basarili ? fmt(p.gecikme, 0) : '—', p.atlama, p.basarili ? fmt(p.rssi) : '—', p.basarili ? fmt(p.snr) : '—', p.basarili ? p.yol.map(nm).join(' → ') : esc(p.kayipYeri || '')];
+      }));
+  }
+
+  // ---------- KARŞILAŞTIRMA ----------
+  function checks(host, title, obj, sel, name) {
+    host.innerHTML = '<span class="ttl">' + title + '</span>' + Object.keys(obj).map(function (k) { return '<label><input type="checkbox" name="' + name + '" value="' + k + '"' + (sel.indexOf(k) >= 0 ? ' checked' : '') + ' hidden>' + (obj[k].ad || obj[k]) + '</label>'; }).join('');
+  }
+  function renderKars() {
+    if (!$('#m-mats').innerHTML) {
+      checks($('#m-mats'), 'Malzemeler', AA.MATERIALS, ['ahsap', 'tugla', 'beton', 'metal'], 'mm');
+      checks($('#m-topos'), 'Ağ yapıları', AA.TOPOLOGIES, Object.keys(AA.TOPOLOGIES), 'mt');
+      $('#m-kal').innerHTML = kalOptions(); $('#m-kal').value = 'orta';
+      $('#s-mat').innerHTML = matOptions(); $('#s-mat').value = 'doseme';
+    }
+    if (S.matris) drawMatrix(); else runMatrix();
+    if (S.sweep) drawSweep(); else runSweep();
+  }
+  function runMatrix() {
+    const mats = $$('input[name=mm]:checked').map(function (e) { return e.value; });
+    const topos = $$('input[name=mt]:checked').map(function (e) { return e.value; });
+    if (!mats.length || !topos.length) { toast('En az bir malzeme ve bir ağ yapısı seçin.'); return; }
+    const mesafe = Number($('#m-mesafe').value), duvar = Number($('#m-duvar').value), kal = $('#m-kal').value;
+    const cfg = Object.assign({}, S.cfg, { paket: Number($('#m-paket').value), yonlendirme: $('#m-yon').value });
+    const rows = [];
+    topos.forEach(function (t) { mats.forEach(function (m) {
+      const net = AA.corridor({ topo: t, mesafe: mesafe, duvar: duvar, malzeme: m, kalinlik: kal });
+      rows.push({ topo: t, mat: m, mesafe: mesafe, duvar: duvar, kal: kal, o: AA.simulate(net, cfg, {}).ozet });
+    }); });
+    S.matris = { rows: rows, mats: mats, topos: topos }; save(); drawMatrix();
+  }
+  function drawMatrix() {
+    const M = S.matris;
+    const ser = function (key) { return M.topos.map(function (t) { return { name: AA.TOPOLOGIES[t], color: AA.SERIES[Object.keys(AA.TOPOLOGIES).indexOf(t)], values: M.mats.map(function (m) { const r = M.rows.find(function (x) { return x.topo === t && x.mat === m; }); return r ? r.o[key] : null; }) }; }); };
+    const cats = M.mats.map(function (m) { return AA.MATERIALS[m].ad; });
+    AA.barChart($('#mPdr'), { categories: cats, series: ser('pdr'), unit: '%', max: 100, yLabel: 'Teslim oranı (%)' });
+    AA.barChart($('#mLat'), { categories: cats, series: ser('ortGecikme'), unit: ' ms', yLabel: 'Gecikme (ms)' });
+    $('#mTable').innerHTML = table([{ t: 'Ağ yapısı' }, { t: 'Malzeme' }, { t: 'Mesafe', num: 1 }, { t: 'Engel', num: 1 }, { t: 'Teslim', num: 1 }, { t: 'Kayıp', num: 1 }, { t: 'Ort. gecikme', num: 1 }, { t: 'Ort. RSSI', num: 1 }],
+      M.rows.map(function (r) { return [AA.TOPOLOGIES[r.topo], AA.MATERIALS[r.mat].ad, r.mesafe + ' m', r.duvar + ' × ' + AA.THICK[r.kal].ad.toLowerCase(), pdrPill(r.o.pdr), '%' + fmt(r.o.kayip), r.o.ortGecikme != null ? fmt(r.o.ortGecikme, 0) + ' ms' : '—', r.o.ortRssi != null ? fmt(r.o.ortRssi) + ' dBm' : '—']; }));
+  }
+  function runSweep() {
+    const mat = $('#s-mat').value, duvar = Number($('#s-duvar').value), max = Number($('#s-max').value), step = Math.max(1, Number($('#s-step').value));
+    const cfg = Object.assign({}, S.cfg, { paket: 100, yonlendirme: 'sabit' });
+    const topos = ['dogrudan', 'role1', 'role2'];
+    const out = topos.map(function (t) {
+      const pts = [], rs = [];
+      for (let d = step; d <= max; d += step) {
+        const o = AA.simulate(AA.corridor({ topo: t, mesafe: d, duvar: duvar, malzeme: mat }), cfg, {}).ozet;
+        pts.push([d, o.pdr]); rs.push([d, o.ortRssi]);
+      }
+      return { t: t, pdr: pts, rssi: rs };
+    });
+    S.sweep = { mat: mat, duvar: duvar, out: out }; save(); drawSweep();
+  }
+  function drawSweep() {
+    const W = S.sweep;
+    AA.lineChart($('#sPdr'), { series: W.out.map(function (o) { return { name: AA.TOPOLOGIES[o.t], color: AA.SERIES[Object.keys(AA.TOPOLOGIES).indexOf(o.t)], points: o.pdr }; }), unit: '%', yMin: 0, yMax: 100, xLabel: 'Kaynak–merkez mesafesi (m)', xName: 'Mesafe', xUnit: ' m', yLabel: 'Teslim (%)', height: 280 });
+    let mn = 0; W.out.forEach(function (o) { o.rssi.forEach(function (p) { if (p[1] != null) mn = Math.min(mn, p[1]); }); });
+    AA.lineChart($('#sRssi'), { series: W.out.map(function (o) { return { name: AA.TOPOLOGIES[o.t], color: AA.SERIES[Object.keys(AA.TOPOLOGIES).indexOf(o.t)], points: o.rssi }; }), unit: ' dBm', yMin: Math.floor(mn / 10) * 10, yMax: -40, xLabel: 'Kaynak–merkez mesafesi (m)', xName: 'Mesafe', xUnit: ' m', yLabel: 'RSSI (dBm)', height: 280 });
+  }
+
+  // ---------- ÖLÇÜM ----------
+  const SAMPLE = 'deney;topoloji;malzeme;engel_sayisi;mesafe_m;gonderilen;alinan;ort_gecikme_ms;ort_rssi_dbm;ort_snr_db\n' +
+    'D1;dogrudan;karton;1;10;100;100;71;-63,5;44,8\nD2;dogrudan;ahsap;1;20;100;99;72;-77,9;30,2\nD3;dogrudan;tugla;2;20;100;96;78;-93,1;15,4\nD4;dogrudan;beton;2;20;100;58;112;-109,6;-2,1\n' +
+    'D5;role1;tugla;2;20;100;100;158;-74,2;34,0\nD6;role1;beton;2;20;100;95;164;-89,8;18,7\nD7;role2;beton;2;30;100;97;249;-83,0;25,1\nD8;dogrudan;beton;3;30;100;31;121;-117,4;-6,8\n' +
+    'D9;role1;beton;3;30;100;84;176;-104,0;5,2\nD10;paralel;beton;3;30;100;86;171;-103,1;6,0';
+  function parseCsv(txt) {
+    txt = txt.replace(/^\ufeff/, '').trim();
+    const lines = txt.split(/\r?\n/).filter(function (l) { return l.trim(); });
+    if (lines.length < 2) throw new Error('Dosyada veri satırı bulunamadı.');
+    const sep = lines[0].indexOf(';') >= 0 ? ';' : lines[0].indexOf('\t') >= 0 ? '\t' : ',';
+    const split = function (l) { const out = []; let cur = '', q = false; for (const ch of l) { if (ch === '"') q = !q; else if (ch === sep && !q) { out.push(cur); cur = ''; } else cur += ch; } out.push(cur); return out.map(function (s) { return s.trim(); }); };
+    const norm = function (s) { return s.toLowerCase().replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''); };
+    const head = split(lines[0]).map(norm);
+    const col = function (names) { for (const n of names) { const i = head.indexOf(n); if (i >= 0) return i; } for (const n of names) { const i = head.findIndex(function (h) { return h.indexOf(n) === 0; }); if (i >= 0) return i; } return -1; };
+    const C = { ad: col(['deney', 'ad', 'senaryo']), topo: col(['topoloji', 'ag', 'yapi']), mat: col(['malzeme', 'engel', 'engel_turu']), duvar: col(['engel_sayisi', 'duvar_sayisi', 'duvar']), mesafe: col(['mesafe_m', 'mesafe']), gon: col(['gonderilen', 'gonderilen_paket']), al: col(['alinan', 'alinan_paket', 'basarili']), gec: col(['ort_gecikme_ms', 'gecikme_ms', 'gecikme']), rssi: col(['ort_rssi_dbm', 'rssi']), snr: col(['ort_snr_db', 'snr']) };
+    if (C.gon < 0 || C.al < 0) throw new Error('"gonderilen" ve "alinan" sütunları zorunludur.');
+    const num = function (v) { if (v == null || v === '') return null; const n = Number(String(v).replace(',', '.')); return isFinite(n) ? n : null; };
+    const topoMap = { dogrudan: 'dogrudan', direkt: 'dogrudan', tek: 'dogrudan', role1: 'role1', '1role': 'role1', role2: 'role2', '2role': 'role2', paralel: 'paralel' };
+    return lines.slice(1).map(function (l, i) {
+      const c = split(l);
+      const g = function (k) { return C[k] >= 0 ? c[C[k]] : ''; };
+      const t = norm(g('topo')).replace(/_/g, '');
+      const m = norm(g('mat'));
+      return { id: 'm' + Date.now() + i, ad: g('ad') || ('Ölçüm ' + (i + 1)), topo: topoMap[t] || 'dogrudan', mat: AA.MATERIALS[m] ? m : 'tugla', duvar: num(g('duvar')) || 0, mesafe: num(g('mesafe')) || 10, gon: num(g('gon')), al: num(g('al')), gec: num(g('gec')), rssi: num(g('rssi')), snr: num(g('snr')) };
+    }).filter(function (r) { return r.gon > 0 && r.al != null; });
+  }
+  function importText(txt) {
+    try { const rows = parseCsv(txt); S.olcumler = S.olcumler.concat(rows); save(); renderOlcum(); toast(rows.length + ' ölçüm kaydı içe aktarıldı.'); }
+    catch (e) { toast('İçe aktarılamadı: ' + e.message); }
+  }
+  function renderOlcum() {
+    if (!$('#f-topo').innerHTML) { $('#f-topo').innerHTML = topoOptions(); $('#f-mat').innerHTML = matOptions(); $('#f-mat').value = 'tugla'; }
+    $('#measCount').textContent = S.olcumler.length + ' kayıt';
+    if (!S.olcumler.length) { $('#measTable').innerHTML = '<div class="empty">Henüz ölçüm kaydı yok. CSV dosyası yükleyin veya elle ekleyin.</div>'; return; }
+    $('#measTable').innerHTML = table([{ t: 'Deney' }, { t: 'Ağ yapısı' }, { t: 'Malzeme' }, { t: 'Engel', num: 1 }, { t: 'Mesafe', num: 1 }, { t: 'Gönderilen', num: 1 }, { t: 'Alınan', num: 1 }, { t: 'Teslim', num: 1 }, { t: 'Kayıp', num: 1 }, { t: 'Gecikme', num: 1 }, { t: 'RSSI', num: 1 }, { t: '' }],
+      S.olcumler.map(function (m) { const p = (m.al / m.gon) * 100; return [esc(m.ad) + ' <span class="tag meas">Ölçüm</span>', AA.TOPOLOGIES[m.topo], AA.MATERIALS[m.mat].ad, m.duvar, fmt(m.mesafe) + ' m', m.gon, m.al, pdrPill(p), '%' + fmt(100 - p), m.gec != null ? fmt(m.gec, 0) + ' ms' : '—', m.rssi != null ? fmt(m.rssi) + ' dBm' : '—', '<button class="icon-btn" data-dm="' + m.id + '" title="Sil">✕</button>']; }));
+    $$('[data-dm]').forEach(function (b) { b.onclick = function () { S.olcumler = S.olcumler.filter(function (x) { return x.id !== b.dataset.dm; }); save(); renderOlcum(); }; });
+  }
+
+  // ---------- DOĞRULAMA ----------
+  function compare() {
+    return S.olcumler.map(function (m) {
+      const cfg = Object.assign({}, S.cfg, { paket: Math.min(1000, m.gon), yonlendirme: m.topo === 'paralel' ? 'otomatik' : 'sabit' });
+      const s = AA.simulate(AA.corridor({ topo: m.topo, mesafe: m.mesafe, duvar: m.duvar, malzeme: m.mat }), cfg, {}).ozet;
+      return { m: m, s: s, mp: (m.al / m.gon) * 100, sp: s.pdr };
+    });
+  }
+  function renderDog() {
+    const c = compare();
+    $('#dogEmpty').style.display = c.length ? 'none' : '';
+    $('#dogBody').style.display = c.length ? '' : 'none';
+    if (!c.length) return;
+    const mae = c.reduce(function (a, r) { return a + Math.abs(r.sp - r.mp); }, 0) / c.length;
+    const lat = c.filter(function (r) { return r.m.gec != null && r.s.ortGecikme != null; });
+    const latErr = lat.length ? lat.reduce(function (a, r) { return a + Math.abs(r.s.ortGecikme - r.m.gec); }, 0) / lat.length : null;
+    const rs = c.filter(function (r) { return r.m.rssi != null && r.s.ortRssi != null; });
+    const rssiErr = rs.length ? rs.reduce(function (a, r) { return a + Math.abs(r.s.ortRssi - r.m.rssi); }, 0) / rs.length : null;
+    const within = c.filter(function (r) { return Math.abs(r.sp - r.mp) <= 10; }).length;
+    $('#dogKpis').innerHTML = kpi('Karşılaştırılan deney', c.length, 'ölçüm kaydı') + kpi('Teslim oranı ort. mutlak fark', fmt(mae) + ' puan', 'ölçüm ile tahmin arasında') +
+      kpi('±10 puan içinde', within + ' / ' + c.length, 'deney koşulu', within / c.length >= 0.7 ? 'ok' : '') + kpi('Gecikme ort. fark', latErr != null ? fmt(latErr, 0) + ' ms' : '—') + kpi('RSSI ort. fark', rssiErr != null ? fmt(rssiErr) + ' dB' : '—');
+    AA.barChart($('#dogBar'), { categories: c.map(function (r) { return r.m.ad; }), series: [{ name: 'Ölçüm', color: AA.SERIES[1], values: c.map(function (r) { return r.mp; }) }, { name: 'Tahmin', color: AA.SERIES[0], values: c.map(function (r) { return r.sp; }) }], unit: '%', max: 100, yLabel: 'Teslim oranı (%)' });
+    AA.scatterChart($('#dogSc'), c.map(function (r) { return { x: r.mp, y: r.sp, label: r.m.ad + ' · ' + AA.TOPOLOGIES[r.m.topo] + ' · ' + AA.MATERIALS[r.m.mat].ad, color: AA.SERIES[0] }; }), { unit: '%', xLabel: 'Ölçülen teslim oranı (%)', yLabel: 'Tahmin (%)' });
+    $('#dogTable').innerHTML = table([{ t: 'Deney' }, { t: 'Ağ yapısı' }, { t: 'Koşul' }, { t: 'Ölçülen teslim', num: 1 }, { t: 'Tahmin teslim', num: 1 }, { t: 'Fark', num: 1 }, { t: 'Ölçülen gecikme', num: 1 }, { t: 'Tahmin gecikme', num: 1 }, { t: 'Ölçülen RSSI', num: 1 }, { t: 'Tahmin RSSI', num: 1 }],
+      c.map(function (r) { const d = r.sp - r.mp; return [esc(r.m.ad), AA.TOPOLOGIES[r.m.topo], AA.MATERIALS[r.m.mat].ad + ' · ' + r.m.duvar + ' engel · ' + fmt(r.m.mesafe) + ' m', '%' + fmt(r.mp) + ' <span class="tag meas">Ölçüm</span>', '%' + fmt(r.sp) + ' <span class="tag est">Tahmin</span>', '<span class="pill ' + (Math.abs(d) <= 10 ? 'ok' : Math.abs(d) <= 25 ? 'warn' : 'bad') + '">' + (d > 0 ? '+' : '') + fmt(d) + '</span>', r.m.gec != null ? fmt(r.m.gec, 0) + ' ms' : '—', fmt(r.s.ortGecikme, 0) + ' ms', r.m.rssi != null ? fmt(r.m.rssi) : '—', fmt(r.s.ortRssi)]; }));
+  }
+
+  // ---------- KAYITLAR ----------
+  function renderKayit() { runList($('#runList'), 100); }
+  function renderYardim() {
+    $('#matTable').innerHTML = table([{ t: 'Malzeme' }, { t: 'İnce', num: 1 }, { t: 'Orta', num: 1 }, { t: 'Kalın', num: 1 }], Object.keys(AA.MATERIALS).map(function (k) { const m = AA.MATERIALS[k]; return ['<i class="lg-dot" style="background:' + m.renk + '"></i>' + m.ad, fmt(m.db * 0.6) + ' dB', fmt(m.db) + ' dB', fmt(m.db * 1.6) + ' dB']; }));
+  }
+
+  // ---------- Başlatma ----------
+  function init() {
+    load();
+    $$('#nav a').forEach(function (a) { a.onclick = function () { go(a.dataset.view); }; });
+    document.addEventListener('click', function (e) { const g = e.target.closest('[data-go]'); if (g) go(g.dataset.go); });
+    $('#hamb').onclick = function () { $('.side').classList.toggle('open'); };
+    $('#quickRun').onclick = function () { go('simulasyon'); setTimeout(function () { startRun(false); }, 150); };
+
+    // Harita araçları
+    $('#wallMat').innerHTML = matOptions(); $('#wallMat').value = 'tugla';
+    $('#wallKal').innerHTML = kalOptions(); $('#wallKal').value = 'orta';
+    $('#presetSel').innerHTML = '<option value="">Hazır senaryo yükle…</option>' + Object.keys(AA.PRESETS).map(function (k) { return '<option value="' + k + '">' + AA.PRESETS[k].ad + '</option>'; }).join('');
+    $('#presetSel').onchange = function () {
+      if (!this.value) return;
+      S.net = AA.preset(this.value); S.preset = this.value; selected = null;
+      S.senaryo.ariza = this.value === 'paralel' ? [{ dugum: 'R1', baslangic: 40, bitis: null }] : [];
+      this.value = ''; save(); renderHarita(); toast(AA.PRESETS[S.preset].ad + ' yüklendi.');
+    };
+    $$('#toolSeg button').forEach(function (b) {
+      b.onclick = function () {
+        tool = b.dataset.tool; $$('#toolSeg button').forEach(function (x) { x.classList.toggle('on', x === b); });
+        $('#wallOpts').classList.toggle('show', tool === 'duvar');
+        $('#toolHint').textContent = { sec: 'Düğümleri sürükleyerek taşıyın; bir öğeye tıklayıp özelliklerini düzenleyin.', dugum: 'Haritada bir noktaya tıklayarak aktarım düğümü ekleyin.', duvar: 'Basılı tutup sürükleyerek duvar çizin. Shift ile eğik çizgi.', sil: 'Silmek istediğiniz düğüme veya duvara tıklayın.' }[tool];
+        renderHarita();
+      };
+    });
+    ['#showLinks', '#showRoute', '#wallMat', '#wallKal'].forEach(function (s) { $(s).onchange = renderHarita; });
+
+    // Simülasyon
+    bindCfg();
+    $('#addFail').onclick = function () { const r = S.net.nodes.find(function (n) { return n.rol === 'role'; }); S.senaryo.ariza.push({ dugum: r ? r.id : '', baslangic: Math.floor(S.cfg.paket / 2), bitis: null }); save(); renderFails(); };
+    $('#simStart').onclick = function () { startRun(false); };
+    $('#simInstant').onclick = function () { startRun(true); };
+    $('#simPause').onclick = function () {
+      if (!anim || !anim.running) return;
+      anim.paused = !anim.paused; this.textContent = anim.paused ? 'Devam et' : 'Duraklat';
+      if (!anim.paused && anim.wait) { const w = anim.wait; anim.wait = null; w(); }
+    };
+    $('#goAnaliz').onclick = function () { go('analiz'); };
+    $('#anCsv').onclick = function () { exportData('paket', 'csv'); };
+    $('#anXls').onclick = function () { exportData('paket', 'xls'); };
+
+    // Karşılaştırma
+    $('#m-run').onclick = runMatrix; $('#s-run').onclick = runSweep;
+    $('#mCsv').onclick = function () { exportData('matris', 'csv'); };
+
+    // Ölçüm
+    const drop = $('#drop');
+    ['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
+    ['dragleave', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('over'); }); });
+    drop.addEventListener('drop', function (e) { const f = e.dataTransfer.files[0]; if (f) f.text().then(importText); });
+    $('#csvFile').onchange = function () { const f = this.files[0]; if (f) f.text().then(importText); this.value = ''; };
+    $('#tplCsv').onclick = function () { download('olcum_sablonu.csv', '\ufeff' + SAMPLE.split('\n')[0] + '\nD1;dogrudan;tugla;1;10;100;;;;', 'text/csv;charset=utf-8'); };
+    $('#loadSample').onclick = function () { importText(SAMPLE); };
+    $('#clearMeas').onclick = function () { if (!S.olcumler.length) return; S.olcumler = []; save(); renderOlcum(); toast('Ölçüm kayıtları temizlendi.'); };
+    $('#addMeas').onclick = function () {
+      const v = function (id) { const x = $('#' + id).value; return x === '' ? null : Number(x); };
+      const m = { id: 'm' + Date.now(), ad: $('#f-ad').value || ('Ölçüm ' + (S.olcumler.length + 1)), topo: $('#f-topo').value, mat: $('#f-mat').value, duvar: v('f-duvar') || 0, mesafe: v('f-mesafe') || 0, gon: v('f-gon'), al: v('f-al'), gec: v('f-gec'), rssi: v('f-rssi'), snr: v('f-snr') };
+      if (!m.gon || m.al == null || m.al > m.gon) { toast('Gönderilen ve alınan paket sayılarını kontrol edin.'); return; }
+      S.olcumler.push(m); save(); renderOlcum(); toast('Ölçüm kaydı eklendi.');
+    };
+    $('#dogCsv').onclick = function () { exportData('dogrulama', 'csv'); };
+    $('#dogXls').onclick = function () { exportData('dogrulama', 'xls'); };
+
+    // Kayıtlar
+    $$('[data-exp]').forEach(function (b) { b.onclick = function () { exportData(b.dataset.exp, $('input[name=fmt]:checked').value); }; });
+    $('#saveProj').onclick = function () { download('afetagi_proje.json', JSON.stringify(S, null, 1), 'application/json'); };
+    $('#openProj').onchange = function () {
+      const f = this.files[0]; if (!f) return;
+      f.text().then(function (t) { try { const j = JSON.parse(t); if (!j.net) throw 0; S = Object.assign(fresh(), j); S.cfg = Object.assign(AA.defaultRadio(), j.cfg); save(); go('panel'); toast('Proje açıldı.'); } catch (e) { toast('Geçersiz proje dosyası.'); } });
+      this.value = '';
+    };
+    $('#resetAll').onclick = function () { if (window.confirm('Tüm tasarım, ölçüm ve kayıtlar silinecek. Emin misiniz?')) { S = fresh(); save(); go('panel'); } };
+
+    window.addEventListener('hashchange', function () { const v = location.hash.slice(1); if (v !== current) go(v); });
+    go(location.hash.slice(1) || 'panel');
+  }
+  // Ekran görüntüsü/otomasyon için dış erişim
+  AA.app = { go: go, run: startRun, state: function () { return S; }, importText: importText, runMatrix: runMatrix };
+  document.addEventListener('DOMContentLoaded', init);
+})();
+
+</script>
+</body>
+</html>

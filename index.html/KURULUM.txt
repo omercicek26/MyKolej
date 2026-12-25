@@ -1,0 +1,146 @@
+============================================================
+ AfetAğı Lab — Ağ Simülasyonu ve Haberleşme Performans Analizi
+ KURULUM VE KULLANIM REHBERİ
+============================================================
+
+1. GENEL BİLGİ
+------------------------------------------------------------
+AfetAğı Lab, tarayıcıda çalışan bir web uygulamasıdır.
+Sunucu, veritabanı, internet bağlantısı veya ek program kurulumu
+GEREKTİRMEZ. Tüm hesaplamalar bilgisayarınızda yapılır; veriler
+tarayıcının yerel deposunda (localStorage) saklanır.
+
+Desteklenen tarayıcılar: Google Chrome, Microsoft Edge,
+Mozilla Firefox, Safari (güncel sürümler).
+
+
+2. KLASÖR YAPISI
+------------------------------------------------------------
+AfetAgi_Lab/
+ ├─ AfetAgi_Lab.html        → Tek dosyalık sürüm (her şey içinde)
+ ├─ index.html              → Kaynak kod sürümünün giriş sayfası
+ ├─ css/style.css           → Arayüz stilleri
+ ├─ js/model.js             → Radyo yayılım ve paket iletim modeli
+ ├─ js/charts.js            → Grafik bileşenleri (SVG)
+ ├─ js/map.js               → Etkileşimli ağ haritası / kat planı
+ ├─ js/app.js               → Ekranlar, veri içe/dışa aktarımı
+ ├─ ornek-veri/ornek_olcum.csv → Örnek ölçüm dosyası
+ └─ KURULUM.txt             → Bu dosya
+
+
+3. KURULUM (EN KOLAY YOL — 1 DAKİKA)
+------------------------------------------------------------
+ a) ZIP dosyasına sağ tıklayın → "Tümünü ayıkla" (Windows) veya
+    çift tıklayın (macOS). Klasörü istediğiniz yere çıkarın.
+ b) Klasördeki "AfetAgi_Lab.html" dosyasına çift tıklayın.
+ c) Uygulama varsayılan tarayıcınızda açılır. Kurulum tamamdır.
+
+ Not: "index.html" dosyası da aynı uygulamayı açar. Kaynak kodu
+ düzenlemek isterseniz index.html + css + js klasörlerini
+ kullanın; tek dosyalık sürüm paylaşım için daha pratiktir.
+
+
+4. YEREL SUNUCU İLE ÇALIŞTIRMA (İSTEĞE BAĞLI)
+------------------------------------------------------------
+Okul ağında dosya açma kısıtlaması varsa veya uygulamayı aynı
+ağdaki başka cihazlardan açmak isterseniz:
+
+ Python yüklüyse (klasörün içinde bir komut penceresi açın):
+     python -m http.server 8000
+ Ardından tarayıcıda:  http://localhost:8000
+
+ Node.js yüklüyse:
+     npx serve .
+
+ Aynı Wi-Fi ağındaki bir tablet/telefondan açmak için
+ bilgisayarın IP adresini kullanın: http://192.168.x.x:8000
+
+
+5. İNTERNETTE YAYINLAMA (İSTEĞE BAĞLI)
+------------------------------------------------------------
+Uygulama statik dosyalardan oluştuğu için GitHub Pages, Netlify
+veya benzeri ücretsiz statik barındırma hizmetlerine klasör
+olduğu gibi yüklenebilir. Ek ayar gerekmez.
+
+
+6. İLK KULLANIM ADIMLARI
+------------------------------------------------------------
+ 1) "Ağ Tasarımı" ekranında sağ üstteki listeden hazır bir
+    senaryo seçin (Doğrudan bağlantı, Tek aktarım düğümü,
+    İki aktarım düğümü, Paralel yedekli ağ, Boş kat planı).
+ 2) Düğümleri fareyle sürükleyin. "+ Düğüm" ile röle ekleyin,
+    "Duvar" aracıyla malzeme ve kalınlık seçip duvar çizin.
+ 3) "Simülasyon" ekranında radyo ve test ayarlarını yapın.
+    Gerekirse "Kesinti senaryosu ekle" ile bir düğümün belirli
+    bir pakette devre dışı kalmasını tanımlayın.
+ 4) "Başlat" ile paketleri harita üzerinde canlı izleyin ya da
+    "Anında hesapla" ile sonucu hemen alın.
+ 5) "Paket Analizi" ekranında teslim oranı, kayıp, gecikme,
+    röle yükü ve toparlanma süresini inceleyin.
+ 6) "Senaryo Karşılaştırma" ekranında topoloji × malzeme
+    matrisini ve mesafe taramasını çalıştırın.
+ 7) Fiziksel ölçümleri "Ölçüm Kayıtları" ekranına CSV ile
+    aktarın veya elle girin; "Ölçüm ↔ Simülasyon" ekranında
+    tahminlerle karşılaştırın.
+ 8) "Kayıtlar & Dışa Aktarım" ekranından sonuçları CSV veya
+    Excel (.xls) olarak indirin, projeyi .json olarak kaydedin.
+
+
+7. ÖLÇÜM DOSYASI (CSV) BİÇİMİ
+------------------------------------------------------------
+İlk satır başlıktır. Ayraç olarak noktalı virgül (;) veya
+virgül (,) kullanılabilir. Ondalık ayırıcı virgül veya nokta
+olabilir. Dosya UTF-8 olmalıdır.
+
+ deney;topoloji;malzeme;engel_sayisi;mesafe_m;gonderilen;alinan;ort_gecikme_ms;ort_rssi_dbm;ort_snr_db
+ D1;dogrudan;tugla;2;20;100;96;78;-93,1;15,4
+
+ topoloji : dogrudan | role1 | role2 | paralel
+ malzeme  : karton | ahsap | tugla | beton | doseme | metal
+ Zorunlu sütunlar: gonderilen, alinan
+ Diğer sütunlar boş bırakılabilir.
+
+Excel'de hazırlarken: "Farklı Kaydet → CSV UTF-8 (virgülle
+ayrılmış)" seçeneğini kullanın. Uygulamadaki "Örnek şablonu
+indir" düğmesi doğru biçimde boş bir şablon verir.
+
+
+8. VERİLERİN SAKLANMASI VE YEDEKLEME
+------------------------------------------------------------
+ - Veriler yalnızca kullandığınız tarayıcıda saklanır.
+ - Tarayıcı geçmişi/çerezleri temizlenirse veriler silinebilir.
+ - Düzenli olarak "Projeyi kaydet (.json)" ile yedek alın;
+   başka bir bilgisayarda "Proje aç" ile aynen geri yükleyin.
+
+
+9. SIK KARŞILAŞILAN SORUNLAR
+------------------------------------------------------------
+ * Sayfa boş görünüyor:
+   Klasörü ZIP içinden çıkarmadan açmış olabilirsiniz. Önce
+   ZIP'i ayıklayın veya tek dosyalık AfetAgi_Lab.html'i açın.
+ * CSV içe aktarılmıyor:
+   Başlık satırında "gonderilen" ve "alinan" sütunlarının
+   olduğundan, dosyanın UTF-8 kaydedildiğinden emin olun.
+ * Excel dosyası açılırken uyarı veriyor:
+   .xls dosyası XML elektronik tablo biçimindedir; "Evet"
+   diyerek açabilirsiniz. Ardından .xlsx olarak kaydedebilirsiniz.
+ * Eski verileri silmek istiyorum:
+   "Kayıtlar & Dışa Aktarım" → "Sıfırla".
+
+
+10. HESAPLAMA MODELİ (ÖZET)
+------------------------------------------------------------
+ - Yol kaybı: PL(d) = PL0(1 m) + 10·n·log10(d)
+ - Engel kaybı: hattın kestiği her duvar için
+   malzeme zayıflatması × kalınlık katsayısı (çok duvarlı model)
+ - RSSI = Ptx + Gtx + Grx − PL − engel kaybı + dalgalanma (σ)
+ - Gürültü tabanı = −174 + 10·log10(BW) + 6 dB
+ - Paket kabulü: SNR ≥ seçilen SF için demodülasyon eşiği
+   (SF7: −7,5 dB … SF12: −20 dB)
+ - Gecikme: LoRa havada kalma süresi + işlem + aktarım
+   beklemesi + tekrar denemeleri
+ - Otomatik yönlendirme: en güvenilir yol (Dijkstra); art arda
+   kayıp algılanınca arızalı düğüm atlanarak yeni yol aranır.
+
+ Malzeme değerleri ve model parametreleri js/model.js
+ dosyasının başındaki tablolardan değiştirilebilir.

@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AfetAğı Lab — Ağ Simülasyonu ve Haberleşme Performans Analizi</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23123a5f'/%3E%3Cpath d='M8 22L16 10L24 22' stroke='%2300d1a5' stroke-width='2.5' fill='none'/%3E%3Ccircle cx='8' cy='22' r='3' fill='%23fff'/%3E%3Ccircle cx='16' cy='10' r='3' fill='%2300d1a5'/%3E%3Ccircle cx='24' cy='22' r='3' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="side"><div class="side-in">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" class="logo"><rect width="32" height="32" rx="8" fill="#0f3354"/><path d="M8 22L16 10L24 22" stroke="#00d1a5" stroke-width="2.5" fill="none"/><circle cx="8" cy="22" r="3" fill="#fff"/><circle cx="16" cy="10" r="3" fill="#00d1a5"/><circle cx="24" cy="22" r="3" fill="#fff"/></svg>
+      <div><b>AfetAğı Lab</b><small>Ağ Simülasyonu &amp; Analiz</small></div>
+    </div>
+    <nav id="nav">
+      <a data-view="panel" class="active"><svg viewBox="0 0 24 24"><path d="M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"/></svg>Genel Bakış</a>
+      <a data-view="harita"><svg viewBox="0 0 24 24"><circle cx="5" cy="18" r="2.5"/><circle cx="12" cy="6" r="2.5"/><circle cx="19" cy="16" r="2.5"/><path d="M6.5 16L10.6 8.2M13.6 7.7L17.6 14"/></svg>Ağ Tasarımı</a>
+      <a data-view="simulasyon"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg>Simülasyon</a>
+      <a data-view="analiz"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Paket Analizi</a>
+      <a data-view="karsilastirma"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 4 8-10"/><path d="M3 21h18"/></svg>Senaryo Karşılaştırma</a>
+      <div class="navsep">Ölçüm verileri</div>
+      <a data-view="olcum"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 10h16M10 4v16"/></svg>Ölçüm Kayıtları</a>
+      <a data-view="dogrulama"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>Ölçüm ↔ Simülasyon</a>
+      <div class="navsep">Veri</div>
+      <a data-view="kayitlar"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>Kayıtlar &amp; Dışa Aktarım</a>
+      <a data-view="yardim"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg>Kullanım Kılavuzu</a>
+    </nav>
+    <div class="side-foot"><span class="dot"></span>Çevrimdışı çalışır · veriler bu cihazda saklanır</div>
+  </div></aside>
+
+  <main>
+    <header class="top">
+      <button class="hamb" id="hamb" aria-label="Menü">☰</button>
+      <div>
+        <h1 id="vtitle">Genel Bakış</h1>
+        <p id="vsub">Düşük güçlü haberleşme ağlarını tasarlayın, simüle edin ve ölçümlerle karşılaştırın.</p>
+      </div>
+      <div class="top-act">
+        <span class="chip" id="scnChip" title="Etkin senaryo"></span>
+        <button class="btn primary" id="quickRun"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg>Hızlı Simülasyon</button>
+      </div>
+    </header>
+
+    <!-- GENEL BAKIŞ -->
+    <section class="view active" id="v-panel">
+      <div class="hero card">
+        <div>
+          <h2>Bina içi düşük güçlü haberleşme laboratuvarı</h2>
+          <p>Kat planı üzerinde düğümleri yerleştirin, duvar malzemelerini tanımlayın ve test paketlerinin doğrudan bağlantı ile aktarım düğümleri üzerinden nasıl iletildiğini izleyin. Düğüm arızalarını canlandırın, sahada ölçtüğünüz verileri içe aktararak teorik tahminlerle karşılaştırın.</p>
+          <div class="hero-act">
+            <button class="btn primary" data-go="harita">Ağ tasarla</button>
+            <button class="btn" data-go="simulasyon">Simülasyonu başlat</button>
+            <button class="btn" data-go="olcum">Ölçüm verisi ekle</button>
+          </div>
+        </div>
+        <div class="hero-map" id="heroMap"></div>
+      </div>
+      <div class="kpis" id="panelKpis"></div>
+      <div class="grid2">
+        <div class="card"><div class="card-h"><h3>Son simülasyon · paket teslim durumu</h3><span class="muted" id="panelRunName"></span></div><div id="panelStrip" class="empty-ok"></div></div>
+        <div class="card"><div class="card-h"><h3>Son çalıştırmalar</h3><button class="btn sm ghost" data-go="kayitlar">Tümü</button></div><div id="panelRuns"></div></div>
+      </div>
+    </section>
+
+    <!-- AĞ TASARIMI -->
+    <section class="view" id="v-harita">
+      <div class="map-layout">
+        <div class="card map-card">
+          <div class="toolbar">
+            <div class="seg" id="toolSeg">
+              <button data-tool="sec" class="on" title="Seç / Taşı">✥ Seç</button>
+              <button data-tool="dugum" title="Aktarım düğümü ekle">＋ Düğüm</button>
+              <button data-tool="duvar" title="Duvar çiz">▭ Duvar</button>
+              <button data-tool="sil" title="Sil">✕ Sil</button>
+            </div>
+            <div class="wallopts" id="wallOpts">
+              <select id="wallMat"></select>
+              <select id="wallKal"></select>
+            </div>
+            <label class="tog"><input type="checkbox" id="showLinks" checked> Bağlantı kalitesi</label>
+            <label class="tog"><input type="checkbox" id="showRoute" checked> Planlanan yol</label>
+            <span class="grow"></span>
+            <select id="presetSel" title="Hazır senaryo"></select>
+          </div>
+          <div id="editMap" class="map-host"></div>
+          <div class="maplegend">
+            <span><i class="lg-dot" style="background:#257de0"></i>Kaynak</span>
+            <span><i class="lg-dot" style="background:#00a383"></i>Aktarım (röle)</span>
+            <span><i class="lg-dot" style="background:#6a4ce2"></i>Merkez</span>
+            <span><i class="lg-line" style="background:#1a9b4b"></i>Güçlü bağlantı (&gt;%90)</span>
+            <span><i class="lg-line" style="background:#e0a100"></i>Orta (%60–90)</span>
+            <span><i class="lg-line" style="background:#d93b3b"></i>Zayıf (&lt;%60)</span>
+            <span class="muted" id="toolHint">Düğümleri sürükleyerek taşıyın. Shift ile eğik duvar çizebilirsiniz.</span>
+          </div>
+        </div>
+        <div class="side-panel">
+          <div class="card" id="propCard"></div>
+          <div class="card">
+            <div class="card-h"><h3>Bağlantı bütçesi</h3></div>
+            <div id="linkTable" class="tbl-wrap small"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SİMÜLASYON -->
+    <section class="view" id="v-simulasyon">
+      <div class="sim-layout">
+        <div class="card settings">
+          <div class="card-h"><h3>Test ayarları</h3></div>
+          <div class="fgroup"><h4>Radyo</h4>
+            <label>Verici gücü <output id="o-txDbm"></output><input type="range" id="c-txDbm" min="-4" max="14" step="1"></label>
+            <div class="row2">
+              <label>Yayılma faktörü (SF)<select id="c-sf"><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label>
+              <label>Bant genişliği<select id="c-bw"><option value="125">125 kHz</option><option value="250">250 kHz</option><option value="500">500 kHz</option></select></label>
+            </div>
+            <div class="row2">
+              <label>Paket boyutu (bayt)<input type="number" id="c-payload" min="4" max="200"></label>
+              <label>Tekrar deneme<select id="c-retries"><option value="0">Yok</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+            </div>
+          </div>
+          <div class="fgroup"><h4>Ortam</h4>
+            <label>Yol kaybı üssü (n) <output id="o-n"></output><input type="range" id="c-n" min="2" max="4.5" step="0.1"></label>
+            <label>Sinyal dalgalanması σ <output id="o-sigma"></output><input type="range" id="c-sigma" min="0" max="10" step="0.5"></label>
+            <label>Girişim / çakışma olasılığı <output id="o-girisim"></output><input type="range" id="c-girisim" min="0" max="20" step="0.5"></label>
+          </div>
+          <div class="fgroup"><h4>Test protokolü</h4>
+            <div class="row2">
+              <label>Paket sayısı<input type="number" id="c-paket" min="10" max="2000"></label>
+              <label>Gönderim aralığı (ms)<input type="number" id="c-aralik" min="100" step="100"></label>
+            </div>
+            <div class="row2">
+              <label>Yönlendirme<select id="c-yonlendirme"><option value="otomatik">Otomatik (en iyi yol)</option><option value="sabit">Önceden belirlenmiş yol</option><option value="dogrudan">Yalnız doğrudan bağlantı</option></select></label>
+              <label>Tekrar tohumu<input type="number" id="c-tohum" min="1"></label>
+            </div>
+            <div class="duty" id="dutyBox"></div>
+          </div>
+          <div class="fgroup"><h4>Düğüm devre dışı kalma</h4>
+            <div id="failList"></div>
+            <button class="btn sm" id="addFail">＋ Kesinti senaryosu ekle</button>
+          </div>
+        </div>
+        <div class="sim-main">
+          <div class="card">
+            <div class="toolbar">
+              <button class="btn primary" id="simStart"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg>Başlat</button>
+              <button class="btn" id="simPause" disabled>Duraklat</button>
+              <button class="btn" id="simInstant">Anında hesapla</button>
+              <label class="tog">Hız <input type="range" id="simSpeed" min="1" max="10" value="5"></label>
+              <span class="grow"></span>
+              <span class="muted" id="simStatus">Hazır</span>
+            </div>
+            <div class="progress"><i id="simBar"></i></div>
+            <div id="simMap" class="map-host"></div>
+          </div>
+          <div class="grid3">
+            <div class="mini"><span>Gönderilen</span><b id="lv-sent">0</b></div>
+            <div class="mini ok"><span>Teslim edilen</span><b id="lv-ok">0</b></div>
+            <div class="mini bad"><span>Kayıp</span><b id="lv-bad">0</b></div>
+            <div class="mini"><span>Anlık teslim oranı</span><b id="lv-pdr">—</b></div>
+            <div class="mini"><span>Son gecikme</span><b id="lv-lat">—</b></div>
+            <div class="mini"><span>Etkin yol</span><b id="lv-path" class="sm">—</b></div>
+          </div>
+          <div class="card"><div class="card-h"><h3>Olay günlüğü</h3><button class="btn sm ghost" id="goAnaliz">Detaylı analiz →</button></div><div id="simLog" class="log"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ANALİZ -->
+    <section class="view" id="v-analiz">
+      <div id="analizEmpty" class="empty card">Henüz bir simülasyon çalıştırılmadı. <button class="btn primary sm" data-go="simulasyon">Simülasyona git</button></div>
+      <div id="analizBody">
+        <div class="kpis" id="anKpis"></div>
+        <div class="card"><div class="card-h"><h3>Paket teslim şeridi</h3><span class="muted">Her kare bir test paketidir · üzerine gelerek ayrıntıları görün</span></div>
+          <div class="strip-leg"><span><i style="background:#1a9b4b"></i>Teslim edildi</span><span><i style="background:#d93b3b"></i>Kayıp</span></div>
+          <div id="anStrip"></div></div>
+        <div class="grid2">
+          <div class="card"><div class="card-h"><h3>Paket başına iletim gecikmesi</h3></div><div id="anLat"></div></div>
+          <div class="card"><div class="card-h"><h3>Kayan pencere teslim oranı (10 paket)</h3></div><div id="anRoll"></div></div>
+        </div>
+        <div class="grid2">
+          <div class="card"><div class="card-h"><h3>Aktarım düğümü yükü</h3><span class="muted">Düğümlerin ilettiği paket sayısı</span></div><div id="anFwd"></div></div>
+          <div class="card"><div class="card-h"><h3>Bağlantı sürekliliği ve kesintiler</h3></div><div id="anRec"></div></div>
+        </div>
+        <div class="card"><div class="card-h"><h3>Paket kayıtları</h3><div><button class="btn sm" id="anCsv">CSV indir</button> <button class="btn sm" id="anXls">Excel indir</button></div></div><div id="anTable" class="tbl-wrap tall"></div></div>
+      </div>
+    </section>
+
+    <!-- KARŞILAŞTIRMA -->
+    <section class="view" id="v-karsilastirma">
+      <div class="card">
+        <div class="card-h"><h3>Senaryo matrisi</h3><span class="muted">Aynı koşullarda farklı ağ yapıları ve engel türleri</span></div>
+        <div class="form-row">
+          <label>Kaynak–merkez mesafesi (m)<input type="number" id="m-mesafe" value="40" min="2" max="200"></label>
+          <label>Engel sayısı<input type="number" id="m-duvar" value="3" min="0" max="8"></label>
+          <label>Engel kalınlığı<select id="m-kal"></select></label>
+          <label>Paket / koşul<input type="number" id="m-paket" value="100" min="10" max="1000"></label>
+          <label>Yönlendirme<select id="m-yon"><option value="sabit">Topolojiye göre sabit yol</option><option value="otomatik">Otomatik (en iyi yol)</option></select></label>
+          <button class="btn primary" id="m-run">Matrisi hesapla</button>
+        </div>
+        <div class="checks" id="m-mats"></div>
+        <div class="checks" id="m-topos"></div>
+      </div>
+      <div class="grid2" id="matrixOut">
+        <div class="card"><div class="card-h"><h3>Paket teslim oranı</h3></div><div id="mPdr"></div></div>
+        <div class="card"><div class="card-h"><h3>Ortalama iletim gecikmesi</h3></div><div id="mLat"></div></div>
+      </div>
+      <div class="card"><div class="card-h"><h3>Matris sonuç tablosu</h3><button class="btn sm" id="mCsv">CSV indir</button></div><div id="mTable" class="tbl-wrap"></div></div>
+      <div class="card">
+        <div class="card-h"><h3>Mesafe taraması</h3><span class="muted">Mesafe arttıkça teslim oranı nasıl değişiyor?</span></div>
+        <div class="form-row">
+          <label>Engel malzemesi<select id="s-mat"></select></label>
+          <label>Engel sayısı<input type="number" id="s-duvar" value="3" min="0" max="8"></label>
+          <label>En fazla mesafe (m)<input type="number" id="s-max" value="120" min="10" max="300"></label>
+          <label>Adım (m)<input type="number" id="s-step" value="5" min="1" max="50"></label>
+          <button class="btn primary" id="s-run">Taramayı çalıştır</button>
+        </div>
+        <div class="grid2">
+          <div><h4 class="ch">Teslim oranı – mesafe</h4><div id="sPdr"></div></div>
+          <div><h4 class="ch">Ortalama RSSI – mesafe</h4><div id="sRssi"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ÖLÇÜM -->
+    <section class="view" id="v-olcum">
+      <div class="grid2 top-align">
+        <div class="card">
+          <div class="card-h"><h3>Ölçüm dosyası içe aktar</h3></div>
+          <div class="drop" id="drop">
+            <svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>
+            <p><b>CSV dosyasını buraya sürükleyin</b><br>veya <label class="link">dosya seçin<input type="file" id="csvFile" accept=".csv,.txt" hidden></label></p>
+            <small>Virgül veya noktalı virgül ayraçlı · UTF-8</small>
+          </div>
+          <div class="row-btns"><button class="btn sm" id="tplCsv">Örnek şablonu indir</button><button class="btn sm" id="loadSample">Örnek veriyi yükle</button><button class="btn sm danger" id="clearMeas">Tümünü temizle</button></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h3>Elle ölçüm ekle</h3></div>
+          <div class="form-grid" id="measForm">
+            <label>Deney adı<input id="f-ad" placeholder="ör. T1 – tuğla 20 m"></label>
+            <label>Topoloji<select id="f-topo"></select></label>
+            <label>Engel malzemesi<select id="f-mat"></select></label>
+            <label>Engel sayısı<input type="number" id="f-duvar" value="1" min="0"></label>
+            <label>Mesafe (m)<input type="number" id="f-mesafe" value="20" min="0" step="0.1"></label>
+            <label>Gönderilen paket<input type="number" id="f-gon" value="100" min="1"></label>
+            <label>Alınan paket<input type="number" id="f-al" value="95" min="0"></label>
+            <label>Ort. gecikme (ms)<input type="number" id="f-gec" value="" step="0.1"></label>
+            <label>Ort. RSSI (dBm)<input type="number" id="f-rssi" value="" step="0.1"></label>
+            <label>Ort. SNR (dB)<input type="number" id="f-snr" value="" step="0.1"></label>
+          </div>
+          <button class="btn primary" id="addMeas">Kaydı ekle</button>
+        </div>
+      </div>
+      <div class="card"><div class="card-h"><h3>Ölçüm kayıtları</h3><span class="muted" id="measCount"></span></div><div id="measTable" class="tbl-wrap"></div></div>
+    </section>
+
+    <!-- DOĞRULAMA -->
+    <section class="view" id="v-dogrulama">
+      <div id="dogEmpty" class="empty card">Karşılaştırma için önce ölçüm kaydı ekleyin. <button class="btn primary sm" data-go="olcum">Ölçüm kayıtlarına git</button></div>
+      <div id="dogBody">
+        <div class="note"><b>Tahmin</b> değerleri seçili radyo ve ortam ayarlarıyla hesaplanan teorik sonuçlardır; <b>Ölçüm</b> değerleri içe aktarılan saha kayıtlarıdır. İki veri türü her ekranda ayrı etiketlenir.</div>
+        <div class="kpis" id="dogKpis"></div>
+        <div class="grid2">
+          <div class="card"><div class="card-h"><h3>Teslim oranı: ölçüm ve tahmin</h3></div><div id="dogBar"></div></div>
+          <div class="card"><div class="card-h"><h3>Uyum grafiği</h3><span class="muted">Noktalar çizgiye yaklaştıkça uyum artar</span></div><div id="dogSc"></div></div>
+        </div>
+        <div class="card"><div class="card-h"><h3>Karşılaştırma tablosu</h3><div><button class="btn sm" id="dogCsv">CSV indir</button> <button class="btn sm" id="dogXls">Excel indir</button></div></div><div id="dogTable" class="tbl-wrap"></div></div>
+      </div>
+    </section>
+
+    <!-- KAYITLAR -->
+    <section class="view" id="v-kayitlar">
+      <div class="grid2 top-align">
+        <div class="card">
+          <div class="card-h"><h3>Kayıtlı simülasyonlar</h3></div>
+          <div id="runList"></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h3>Dışa aktarım</h3></div>
+          <div class="exp-list">
+            <button class="exp" data-exp="paket"><b>Paket kayıtları</b><span>Son çalıştırmanın paket paket sonuçları</span></button>
+            <button class="exp" data-exp="ozet"><b>Çalıştırma özetleri</b><span>Kayıtlı tüm simülasyonların özet metrikleri</span></button>
+            <button class="exp" data-exp="matris"><b>Senaryo matrisi</b><span>Topoloji × engel karşılaştırma sonuçları</span></button>
+            <button class="exp" data-exp="olcum"><b>Ölçüm kayıtları</b><span>İçe aktarılan ve elle girilen ölçümler</span></button>
+            <button class="exp" data-exp="dogrulama"><b>Ölçüm ↔ tahmin karşılaştırması</b><span>Fark ve hata metrikleriyle</span></button>
+          </div>
+          <div class="row-btns"><label class="tog"><input type="radio" name="fmt" value="csv" checked> CSV</label><label class="tog"><input type="radio" name="fmt" value="xls"> Excel (.xls)</label></div>
+          <hr>
+          <div class="card-h"><h3>Proje dosyası</h3></div>
+          <p class="muted">Ağ tasarımı, ayarlar, ölçümler ve kayıtlar tek bir dosyada.</p>
+          <div class="row-btns"><button class="btn" id="saveProj">Projeyi kaydet (.json)</button><label class="btn">Proje aç<input type="file" id="openProj" accept=".json" hidden></label><button class="btn danger" id="resetAll">Sıfırla</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- YARDIM -->
+    <section class="view" id="v-yardim">
+      <div class="card prose">
+        <h3>Hızlı başlangıç</h3>
+        <ol>
+          <li><b>Ağ Tasarımı</b> ekranında hazır bir senaryo seçin veya kat planını kendiniz çizin. Düğümleri sürükleyin, <i>Duvar</i> aracıyla malzeme ve kalınlığı seçerek engel ekleyin.</li>
+          <li><b>Simülasyon</b> ekranında verici gücü, yayılma faktörü, paket sayısı ve gönderim aralığını belirleyin. İsterseniz bir düğümün belirli bir pakette devre dışı kalmasını tanımlayın.</li>
+          <li><b>Başlat</b> ile paketlerin harita üzerinde ilerleyişini izleyin ya da <b>Anında hesapla</b> ile sonucu hemen alın.</li>
+          <li><b>Paket Analizi</b> ekranında teslim oranı, kayıp, gecikme, röle yükü ve kesinti sonrası toparlanma süresini inceleyin.</li>
+          <li><b>Senaryo Karşılaştırma</b> ile topoloji × malzeme matrisini ve mesafe taramasını tek tıkla üretin.</li>
+          <li>Sahadan topladığınız verileri <b>Ölçüm Kayıtları</b>na aktarın; <b>Ölçüm ↔ Simülasyon</b> ekranında tahminlerle karşılaştırın.</li>
+        </ol>
+        <h3>Ölçüm dosyası biçimi</h3>
+        <p>İlk satır başlık olmalıdır. Desteklenen sütunlar:</p>
+        <pre>deney;topoloji;malzeme;engel_sayisi;mesafe_m;gonderilen;alinan;ort_gecikme_ms;ort_rssi_dbm;ort_snr_db</pre>
+        <p><code>topoloji</code>: dogrudan, role1, role2, paralel · <code>malzeme</code>: karton, ahsap, tugla, beton, doseme, metal</p>
+        <h3>Hesaplama modeli</h3>
+        <ul>
+          <li><b>Yol kaybı:</b> 1 m referanslı log-mesafe modeli, PL = PL₀ + 10·n·log₁₀(d)</li>
+          <li><b>Engel kaybı:</b> Çok duvarlı model; doğrudan hattın kestiği her duvar için malzeme × kalınlık katsayısı</li>
+          <li><b>Alınan sinyal:</b> RSSI = P<sub>tx</sub> + G<sub>tx</sub> + G<sub>rx</sub> − PL − engel kaybı + dalgalanma</li>
+          <li><b>Gürültü tabanı:</b> −174 + 10·log₁₀(BW) + gürültü figürü (6 dB)</li>
+          <li><b>Paket kabulü:</b> SNR, seçilen yayılma faktörünün demodülasyon eşiğinin üzerindeyse paket alınır</li>
+          <li><b>Gecikme:</b> LoRa havada kalma süresi + işlem süresi + aktarım bekleme + tekrar denemeler</li>
+          <li><b>Yönlendirme:</b> Otomatik modda en güvenilir yol seçilir; art arda kayıplarda arızalı düğüm atlanarak yeni yol aranır</li>
+        </ul>
+        <h3>Malzeme zayıflatma değerleri (orta kalınlık)</h3>
+        <div id="matTable" class="tbl-wrap"></div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="js/model.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/map.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
